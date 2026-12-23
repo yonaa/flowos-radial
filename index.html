@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Company radial map</title>
+<meta name="claude:search" content="A root-cause drill-down for a sample holding group and its six subsidiaries (food, sugar, packaging, logistics, retail, finance), drawn as a two-ring radial map. It starts at the group with each company's share of the profit gap; clicking moves an item to the centre, with causes left and effects right, until a trail ends in a Root cause found panel, sometimes in a different company or an outside shock such as drought or fuel prices. Black dashboard with green, yellow and red status circles.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#010101;--el:#1a1a1a;--ac:#343434;--ink:#f2f2f2;--mut:#999999;--dim:#7a7a7a;--line:#343434;--pri:#f58020;--ok:#4cbb5e;--warn:#fdce40;--bad:#ff5a4f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 'Libre Franklin',system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:10px 20px;border-bottom:1px solid var(--line);background:var(--bg)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.02em}
+.brand small{font-weight:400;color:var(--mut);font-size:14px;letter-spacing:0}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin-left:auto;align-items:center}
+.ctl label{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:13px}
+select,input{background:var(--el);border:1px solid var(--line);border-radius:0;height:44px;padding:0 10px;font-size:15px}
+input{width:220px}
+select:focus-visible,input:focus-visible,button:focus-visible,g[tabindex]:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(380px,1fr);min-height:0}
+.map{display:flex;flex-direction:column;min-height:0;padding:8px 16px 12px}
+.trail{display:flex;flex-wrap:wrap;align-items:center;gap:2px 2px;font-size:14px;color:var(--dim);min-height:44px}
+.trail button{background:none;border:0;color:var(--mut);min-height:44px;padding:0 6px;cursor:pointer}
+.trail button:hover{color:var(--pri)}
+.trail .cur{color:var(--ink);font-weight:600;padding:0 6px}
+.trail .back{border:1px solid var(--pri);color:var(--pri);padding:0 14px;margin-right:10px}
+.trail .back:hover{background:rgba(245,128,32,.1)}
+.wrap{position:relative;width:min(100%,calc(100dvh - 200px));aspect-ratio:1;margin:auto;container-type:inline-size}
+#rad{width:100%;height:100%;display:block;font-family:'Libre Franklin',system-ui,sans-serif;overflow:visible}
+.ctr{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:22%;text-align:center;pointer-events:none;line-height:1.15;transition:opacity .2s}
+.ctr b{display:block;font-weight:600;font-size:max(11px,1.75cqw);color:var(--mut)}
+.ctr strong{display:block;font-size:max(18px,4.6cqw);font-weight:700;letter-spacing:-.03em;margin:.15em 0;white-space:nowrap}
+.ctr strong .tri{font-style:normal;font-size:.55em;vertical-align:.25em;margin-right:.15em}
+.ctr span em{font-style:normal}
+.g-on{color:#1a6c26}.g-w{color:#fdce40}.g-off{color:#c30a00}.g-{color:var(--ink)}
+.ctr b{color:var(--ink)!important}
+.ctr span{display:block;font-size:max(11px,1.45cqw);color:var(--mut)}
+.ctr i{display:inline-block;font-style:normal;color:var(--pri);font-weight:600;font-size:max(10px,1.3cqw);border:1px solid var(--pri);padding:0 .5em;margin-bottom:.3em}
+@container (max-width:520px){.ctr{width:29%}.ctr b,.ctr span{font-size:10px}.ctr strong{font-size:18px}.ctr i{font-size:9px}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;color:var(--mut);font-size:13px;padding-top:6px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:999px;margin-right:6px;vertical-align:1px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+.d-on{background:#1a6c26}.d-w{background:#fdce40}.d-off{background:#c30a00}
+.panel{overflow:auto;border-left:1px solid var(--line);padding:16px clamp(16px,2.4vw,28px) 40px}
+h1{font-size:clamp(26px,2.6vw,34px);line-height:1.08;letter-spacing:-.03em;margin:0 0 6px;font-weight:600}
+h2{font-size:15px;font-weight:600;margin:26px 0 10px;color:var(--ink)}
+.meta{color:var(--mut);font-size:14px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.lnk{background:none;border:0;padding:0;color:var(--pri);cursor:pointer;text-align:left;min-height:32px}
+.lnk:hover{text-decoration:underline}
+.big{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin:14px 0 4px}
+.big strong{font-size:clamp(34px,3.6vw,46px);font-weight:600;letter-spacing:-.03em;line-height:1}
+.pill{font-size:13px;border:1px solid currentColor;padding:2px 8px;border-radius:999px}
+.def{color:var(--mut);margin:10px 0 0;max-width:62ch}
+.def em{font-style:normal;color:var(--ink)}
+.rc{border:1px solid var(--pri);padding:16px 18px;margin:0 0 22px}
+.rc .rk{color:var(--pri);font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin:0}
+.rc h3{font-size:22px;font-weight:600;letter-spacing:-.02em;margin:4px 0 8px}
+.rc .story{margin:0 0 10px;max-width:66ch;line-height:1.55}
+.rc .story .lnk{min-height:0;font-weight:600}
+.rc h2{margin-top:16px}
+.chart{width:100%;display:block;overflow:visible}
+.read{font-size:13px;color:var(--mut);min-height:20px}
+.grid{stroke:var(--ac);stroke-width:1}
+.ax{fill:var(--dim);font-size:12px}
+.la{fill:none;stroke:var(--pri);stroke-width:2.4}
+.lc{fill:none;stroke:var(--mut);stroke-width:1.6;stroke-dasharray:5 4}
+.da{fill:var(--pri)}
+.lab{fill:var(--mut);font-size:13px}.lab.a{fill:var(--pri);font-weight:600}
+.hv{stroke:var(--dim);stroke-width:1}
+.vb.ok{fill:var(--ok)}.vb.bad{fill:var(--bad)}
+.rows{display:grid;border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 84px 110px 74px 14px;gap:10px;align-items:center;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 2px;text-align:left;cursor:pointer;min-height:44px;width:100%}
+.row:hover{background:var(--el)}
+.row .n,.bar .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .n small,.bar .n small{display:block;color:var(--dim);font-size:13px}
+.row .v{text-align:right;font-variant-numeric:tabular-nums}
+.row .c{text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
+.bars{display:grid;gap:4px}
+.bar{display:grid;grid-template-columns:minmax(90px,150px) minmax(0,1fr) 92px 84px;gap:10px;align-items:center;background:none;border:0;padding:4px 2px;text-align:left;cursor:pointer;min-height:44px;width:100%}
+.bar:hover{background:var(--el)}
+.bar i{display:block;height:14px;background:var(--ac)}
+.bar i b{display:block;height:100%;background:var(--pri)}
+.bar .v,.bar .c{text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
+.bar .c{font-size:13px}
+.bar.cur{background:var(--el)}
+.cb{grid-template-columns:minmax(0,1.4fr) minmax(50px,1fr) 46px 84px}
+.cb i b{background:#71717a}
+.cb.top .n{color:var(--pri);font-weight:600}
+.cb.top i b{background:var(--pri)}
+.cb .n small{font-weight:400}
+.init{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:4px 14px;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 2px;text-align:left;cursor:pointer;width:100%;min-height:44px}
+.init:hover{background:var(--el)}
+.init small{color:var(--dim);font-size:13px;grid-column:1}
+.prog{height:6px;background:var(--ac);align-self:center}
+.prog b{display:block;height:100%;background:var(--pri)}
+.st{font-size:13px;text-align:right}
+.note{color:var(--dim);font-size:13px;margin-top:28px}
+.empty{color:var(--dim)}
+/* radial: FlowOS Figma 3733:49114 look */
+.rn{cursor:pointer;transition:transform .4s cubic-bezier(.4,0,.2,1),opacity .3s}
+.rn .hit{fill:transparent}
+.rn .nm{fill:var(--ink);font-size:calc(var(--fs)*1px);font-weight:500}
+.rn .sub{fill:var(--mut);font-size:calc(var(--fs)*.8px)}
+.rn .sub.bad{fill:var(--bad)}.rn .sub.ok{fill:var(--ok)}
+.rn.top .nm{fill:#fff;font-weight:700}.rn.top .sub{fill:var(--ink);font-weight:600}
+.rn:hover .nm,.rn:focus-visible .nm{text-decoration:underline}
+.lk{fill:none;opacity:.8;transition:opacity .3s}.lk.top{opacity:1}.lk.ef{opacity:.9}
+.ring{fill:none;stroke:#fff;stroke-width:2}
+.n1{fill:#010101;stroke-width:3}.n2{fill:#010101;stroke:#f2f2f2;stroke-width:1.5}
+.rn .nm2{fill:#d9d9d9;font-size:calc(var(--fs)*.82px)}.rn.top .nm2{fill:#fff;font-weight:700}.rn:hover .nm2,.rn:focus-visible .nm2{text-decoration:underline}.lk.o{opacity:.75}
+.orb{fill:none;stroke:#d9d9d9;stroke-width:1.3;opacity:.85}
+.core{transition:opacity .3s}
+.hlab{fill:var(--mut);font-size:calc(var(--fs)*.72px);font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+.more{fill:var(--dim);font-size:calc(var(--fs)*.72px)}
+.mv .rn:not(.tgt),.mv .lk,.mv .hlab,.mv .more,.mv .core{opacity:0}
+.mv .tgt .sub{opacity:0}
+.lk{stroke-dasharray:1;stroke-dashoffset:0;transition:stroke-dashoffset .45s cubic-bezier(.4,0,.2,1),opacity .3s}.pre .lk{stroke-dashoffset:1;transition:none}
+@media(prefers-reduced-motion:reduce){.rn,.lk,.core,.ctr{transition:none}.lk{transition:none}}
+@media(max-width:900px){
+ body{display:block;overflow:auto}
+ main{display:block}
+ .wrap{width:100%}
+ .panel{border:0;overflow:visible;border-top:1px solid var(--line)}
+ input{width:100%}
+ .ctl{margin-left:0;width:100%}
+ .ctl label{flex:1}
+ .ctl select{flex:1}
+}
+@media(max-width:520px){.row{grid-template-columns:minmax(0,1fr) 96px 64px 12px}.row svg{display:none}.bar{grid-template-columns:90px minmax(0,1fr) 84px}.bar .c{display:none}.cb{grid-template-columns:minmax(0,1.3fr) minmax(40px,1fr) 46px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand">
+  <svg width="27" height="27" viewBox="0 0 27 27" aria-hidden="true"><path fill="#f2f2f2" fill-rule="evenodd" clip-rule="evenodd" d="M0 2.43682C0 1.091 1.091 0 2.43682 0C6.09787 0 8.6777 0.717092 10.4847 2.25791C12.1096 3.64348 12.7797 5.46967 13.2245 6.68185L13.2245 6.68203L13.2251 6.68359C13.2586 6.77496 13.2909 6.86283 13.3222 6.94676C13.8207 8.28418 14.1641 8.99183 14.8857 9.52932C15.6312 10.0847 17.1734 10.722 20.6643 10.722C22.0101 10.722 23.1011 11.813 23.1011 13.1588C23.1011 14.5047 22.0101 15.5957 20.6643 15.5957C16.6984 15.5957 13.9275 14.8928 11.9742 13.4377C9.99697 11.9649 9.25604 9.992 8.75544 8.64891C8.20263 7.16577 7.93184 6.48603 7.32242 5.96637C6.77176 5.49681 5.55014 4.87365 2.43682 4.87365C1.091 4.87365 0 3.78264 0 2.43682ZM7.57863 9.67224C6.65797 10.2305 5.17236 10.722 2.43682 10.722C1.091 10.722 0 11.813 0 13.1588C0 14.5047 1.091 15.5957 2.43682 15.5957C5.81311 15.5957 8.26302 14.9743 10.1595 13.8068C8.73055 12.4121 8.02121 10.8202 7.57863 9.67224ZM15.3605 7.92805C15.8951 7.28926 16.477 6.76198 17.2652 6.32102C18.5592 5.59707 20.6692 4.97112 24.4657 4.97112C25.8115 4.97112 26.9025 3.88012 26.9025 2.5343C26.9025 1.18848 25.8115 0.0974729 24.4657 0.0974729C20.172 0.0974729 17.1524 0.79959 14.8857 2.06774C14.2544 2.42091 13.7016 2.80747 13.2119 3.21141C13.9252 4.33112 14.3251 5.42963 14.5919 6.16257C14.6276 6.26056 14.6609 6.35202 14.6922 6.43612C14.9816 7.21267 15.1786 7.64864 15.3605 7.92805ZM11.3411 14.7836C10.3434 15.4598 9.22821 15.9825 7.96745 16.3552C7.62683 17.4843 7.26457 18.447 6.76722 19.2707C6.32684 20 5.83641 20.5017 5.24068 20.8392C4.64196 21.1783 3.77365 21.444 2.43682 21.444C1.091 21.444 0 22.535 0 23.8808C0 25.2267 1.091 26.3177 2.43682 26.3177C4.43844 26.3177 6.17144 25.9132 7.64288 25.0797C9.1173 24.2444 10.1659 23.0708 10.9393 21.7898C12.0079 20.02 12.6536 17.814 13.1872 15.8057C12.5231 15.5193 11.9084 15.1798 11.3411 14.7836Z"/></svg>
+  <span>FlowOS <small id="coName">PT Sagara Group Tbk</small></span>
+ </div>
+ <div class="ctl">
+  <label for="per">Period <select id="per"></select></label>
+  <label for="cmp">Compare with <select id="cmp"><option value="bud">Budget</option><option value="ly">Last year</option></select></label>
+  <input id="q" list="all" type="search" placeholder="Find a company, metric, mill, plant, driver…" aria-label="Search and focus">
+  <datalist id="all"></datalist>
+ </div>
+</header>
+<main>
+ <section class="map" aria-label="Root-cause map">
+  <nav class="trail" id="trail" aria-label="Focus trail"></nav>
+  <div class="wrap"><svg id="rad" viewBox="-580 -580 1160 1160" role="img" aria-label="Focus with its causes on the left and effects on the right"></svg><div class="ctr" id="ctr"></div></div>
+  <div class="legend"><span><i class="dot d-on"></i>On track</span><span><i class="dot d-w"></i>Watch</span><span><i class="dot d-off"></i>Off track</span><span>Left: caused by · right: affects · inner ring = direct, outer ring = one step further</span><span>Line colour = status of the cause · <b style="color:var(--ink)">thick line + white ring</b> = biggest cause, the suggested next click · grey lines = effects and indirect links</span><span>Esc = back</span></div>
+ </section>
+ <aside class="panel" id="panel" aria-live="polite"></aside>
+</main>
+<script>
+{
+const S=[.95,1.02,1.16,1.04,.94,.95,.97,.99,.98,1,1.01,1.06];
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const N=35;
+const ml=t=>MON[t%12]+' '+(2024+Math.floor(t/12));
+const CO={name:'PT Sagara Pangan Nusantara',what:'Food and beverage manufacturer · 3 plants · 3 business units · 7 sales regions'};
+
+const DOM=[['fin','Finance','maya'],['com','Commercial','bima'],['cus','Customers','sari'],['ops','Operations','hendra'],['sup','Supply chain','dewi'],['ppl','People','rudi'],['rsk','Risk & compliance','lina'],['sus','Sustainability','fajar']].map(([id,n,lead],i)=>({id,n,lead:'p-'+lead,i}));
+
+const PPL={adrian:['Adrian Wijaya','President Director'],maya:['Maya Kusuma','Finance Director'],teguh:['Teguh Prasetyo','Treasury Manager'],bima:['Bima Santoso','Commercial Director'],putri:['Putri Ramadhani','Head of E-commerce'],sari:['Sari Lestari','Head of Customer Service'],hendra:['Hendra Gunawan','Operations Director'],yoga:['Yoga Pratama','Plant Manager, Pasuruan'],dewi:['Dewi Anggraini','Supply Chain Director'],rudi:['Rudi Hakim','HR Director'],lina:['Lina Marpaung','Head of Risk & Compliance'],nadia:['Nadia Siregar','Head of Quality & Food Safety'],fajar:['Fajar Nugroho','Head of Sustainability']};
+
+const SEG={
+ region:['Region',['Jabodetabek','Jawa Barat','Jawa Tengah & DIY','Jawa Timur','Sumatra','Kalimantan','Sulawesi & East'],[.28,.18,.14,.16,.12,.06,.06]],
+ plant:['Plant',['Cikarang','Pasuruan','Medan'],[.45,.35,.2]],
+ channel:['Channel',['General trade','Modern trade','E-commerce','HoReCa & institutional'],[.48,.3,.12,.1]],
+ bu:['Business unit',['Beverages','Dairy','Snacks'],[.46,.32,.22]],
+ func:['Function',['Manufacturing','Supply chain & logistics','Sales & marketing','Support functions'],[.52,.18,.2,.1]],
+ cat:['Material',['Sugar','Milk powder','Packaging','Flavours & other'],[.3,.28,.27,.15]]
+};
+
+// id, short, name, dom, unit, dec, dir, agg(s=sum,a=avg), base, drift/yr, seasonal amp, noise, budget drift/yr, shock [month, size], owner, breakdown, worst segment, influences, definition, formula, source
+const RAW=[
+['revenue','Net revenue','Net revenue','fin','Rp bn',1,1,'s',360,30,1,.02,32,0,'maya','channel',-1,'com3 cus1','Sales after returns, discounts and trade terms, booked in the month.','Gross sales − returns − discounts − trade terms','SAP S/4HANA FI'],
+['gm','Gross margin','Gross margin','fin','%',1,1,'a',36.5,.3,0,.01,.5,[30,-.07],'maya','bu',0,'sup3 ops2 com1','Share of net revenue left after the cost of goods sold.','(Net revenue − cost of goods sold) ÷ net revenue','SAP S/4HANA CO-PA'],
+['ebitda','EBITDA','EBITDA','fin','Rp bn',1,1,'s',0,0,0,0,0,0,'maya','bu',-1,'ppl1 rsk1','Earnings before interest, tax, depreciation and amortisation.','Gross profit − selling, general and admin costs','SAP S/4HANA FI'],
+['netmargin','Net margin','Net profit margin','fin','%',1,1,'a',0,0,0,0,0,0,'maya','bu',0,'rsk1','Profit after all costs, interest and tax, as a share of revenue.','Net profit ÷ net revenue','OneStream consolidation'],
+['ocf','Op. cash flow','Operating cash flow','fin','Rp bn',1,1,'s',42,4,.8,.12,5,[31,-.25],'maya','bu',1,'sup2 cus2','Cash generated by operations after working-capital movements.','EBITDA − tax paid ± change in working capital','Treasury cash report'],
+['netdebt','Net debt/EBITDA','Net debt to EBITDA','fin','x',2,-1,'a',1.9,-.15,0,.02,-.2,[31,.12],'teguh','',-1,'rsk2','Leverage: years of EBITDA needed to repay net debt.','(Borrowings − cash) ÷ last-12-month EBITDA','Treasury'],
+['volume','Volume','Volume sold','com','m cases',2,1,'s',13.2,.8,1,.025,.9,0,'bima','region',-1,'fin3 ops2 sup2','Cases shipped to customers, all brands and pack sizes.','Σ cases invoiced','SAP S/4HANA SD'],
+['share','Market share','Value market share','com','%',1,1,'a',18.4,.4,0,.008,.6,0,'bima','region',4,'fin2 cus1','Our share of category sales value in the markets we serve.','Our retail sales value ÷ category sales value','NielsenIQ retail panel'],
+['reach','Distribution','Numeric distribution','com','k outlets',1,1,'s',182,14,0,.01,15,0,'bima','region',5,'fin1 sup1','Outlets that bought at least once in the last 3 months.','Count of active selling outlets','DMS (distributor system)'],
+['price','Price realisation','Price realisation','com','%',1,1,'a',91.2,.2,0,.004,.3,[30,-.012],'bima','channel',1,'fin3','Average net price achieved as a share of list price.','Net price per case ÷ list price per case','SAP S/4HANA CO-PA'],
+['npd','NPD share','New product revenue share','com','%',1,1,'a',7.5,1.6,0,.05,1.5,0,'putri','bu',2,'fin1 ops1','Revenue from products launched in the last 24 months.','Revenue of SKUs < 24 months old ÷ net revenue','SAP S/4HANA CO-PA'],
+['trade','Trade spend','Trade spend','com','%',1,-1,'a',11.8,-.2,.3,.03,-.4,[30,.06],'bima','channel',1,'fin3 cus1','Promotions, listing fees and rebates as a share of gross sales.','Trade investment ÷ gross sales','TPM (trade promotion system)'],
+['nps','Trade NPS','Net promoter score from trade partners','cus','pts',0,1,'a',41,2,0,.04,2.5,[31,-.12],'sari','channel',0,'com2','How likely shop owners and buyers are to recommend us.','% promoters − % detractors','Quarterly partner survey'],
+['otif','Customer OTIF','On time in full to customers','cus','%',1,1,'a',93.5,.6,0,.006,.8,[30,-.04],'sari','region',5,'sup3 com2 ops1','Orders delivered on the agreed day with every line complete.','Orders on time and in full ÷ all orders','TMS + SAP SD'],
+['complaints','Complaints','Customer complaints','cus','per m cases',1,-1,'a',6.2,-.6,0,.08,-.8,[31,.25],'nadia','bu',1,'rsk2 ops1','Valid quality complaints for each million cases sold.','Valid complaints ÷ m cases sold','Salesforce Service Cloud'],
+['retention','KA retention','Key account retention','cus','%',1,1,'a',95.8,.3,0,.004,.4,0,'sari','channel',-1,'fin2 com1','Key accounts still buying compared with a year ago.','Key accounts active now ÷ key accounts active 12 months ago','Salesforce'],
+['dso','DSO','Days sales outstanding','cus','days',1,-1,'a',38,-1.5,0,.03,-2.5,[30,.08],'maya','channel',0,'fin3','How long customers take to pay, in days.','Trade receivables ÷ net revenue × days','SAP S/4HANA FI-AR'],
+['concentration','Top-10 share','Top-10 customer share','cus','%',1,-1,'a',34,-.8,0,.015,-1,0,'bima','',-1,'rsk2 fin1','Share of revenue from the ten largest customers.','Revenue of top 10 customers ÷ net revenue','SAP S/4HANA CO-PA'],
+['oee','OEE','Overall equipment effectiveness','ops','%',1,1,'a',71,2,0,.015,2.5,[29,-.05],'yoga','plant',1,'fin2 sup1 cus1','How much of planned production time makes good product at full speed.','Availability × performance × quality','MES line data'],
+['util','Utilisation','Capacity utilisation','ops','%',1,1,'a',78,2.5,.4,.015,2.5,[29,-.05],'hendra','plant',1,'fin2','Output as a share of what the lines could make.','Actual output ÷ rated capacity','MES'],
+['unitcost','Unit cost','Unit conversion cost','ops','Rp/case',0,-1,'a',9450,150,0,.01,100,[30,.07],'hendra','plant',1,'fin3 com1','Labour, energy and overhead to turn materials into one case.','Conversion cost ÷ cases produced','SAP S/4HANA CO-PC'],
+['scrap','Scrap rate','Scrap rate','ops','%',2,-1,'a',2.4,-.15,0,.05,-.2,[29,.35],'yoga','plant',1,'fin1 sus2','Material lost or product rejected in production.','Scrapped kg ÷ total input kg','MES'],
+['downtime','Downtime','Unplanned downtime','ops','hours',0,-1,'s',260,-20,0,.08,-25,[29,.45],'yoga','plant',1,'cus1 fin1','Line hours lost to breakdowns and unplanned stops.','Σ unplanned stop hours','MES + SAP PM'],
+['energy','Energy/tonne','Energy intensity','ops','kWh/t',0,-1,'a',182,-5,0,.02,-6,0,'hendra','plant',1,'sus3 fin1','Electricity and fuel used for each tonne produced.','Total kWh equivalent ÷ tonnes produced','Energy meters (EMS)'],
+['invdays','Inventory days','Inventory days','sup','days',1,-1,'a',46,-1,0,.03,-2,[30,.15],'dewi','bu',0,'fin3 cus1','How many days of sales the stock on hand would cover.','Inventory value ÷ cost of goods sold × days','SAP S/4HANA MM'],
+['forecast','Forecast accuracy','Forecast accuracy','sup','%',1,1,'a',72,3,0,.02,4,[30,-.05],'dewi','bu',0,'cus2 ops1','How close the demand plan was to what customers bought.','1 − Σ|forecast − actual| ÷ Σ actual','SAP IBP'],
+['supotif','Supplier OTIF','Supplier on time in full','sup','%',1,1,'a',90,.8,0,.01,1,[30,-.04],'dewi','cat',2,'ops2 cus1','Purchase orders received on time with full quantity.','POs on time and in full ÷ all POs','SAP Ariba'],
+['rmi','Material costs','Raw material cost index','sup','index',1,-1,'a',100,3,0,.01,2.5,[29,.09],'dewi','cat',0,'fin3 com1 rsk1','Price of our material basket, Jan 2024 = 100.','Σ (price × fixed basket weight)','SAP Ariba + market feeds'],
+['logcost','Logistics cost','Logistics cost','sup','%',1,-1,'a',6.4,-.15,0,.02,-.2,[31,.05],'dewi','region',5,'fin2 cus1','Freight, warehousing and handling as a share of revenue.','Logistics spend ÷ net revenue','TMS + SAP FI'],
+['stockout','Out-of-stock','Out-of-stock rate','sup','%',1,-1,'a',3.1,-.3,0,.06,-.4,[30,.4],'dewi','channel',0,'cus3 com2','Order lines we could not fill from stock.','Unfilled lines ÷ ordered lines','SAP S/4HANA SD'],
+['headcount','Headcount','Headcount','ppl','people',0,-1,'s',3420,90,0,.003,110,0,'rudi','func',-1,'fin1','Permanent and contract employees at month end.','Count of active employees','SuccessFactors'],
+['attrition','Attrition','Voluntary attrition','ppl','%',1,-1,'a',9.8,-.4,0,.05,-.8,[31,.15],'rudi','func',0,'ops1 cus1','People who chose to leave, annualised.','Voluntary leavers × 12 ÷ average headcount','SuccessFactors'],
+['engagement','Engagement','Engagement score','ppl','pts',0,1,'a',71,1.5,0,.01,1.5,0,'rudi','func',0,'ops1','Pulse survey score out of 100.','Average of 12 engagement questions','Pulse survey'],
+['ltifr','Injury rate','Lost-time injury frequency rate','ppl','per m hrs',2,-1,'a',.62,-.12,0,.1,-.12,[29,.3],'hendra','plant',1,'ops1 rsk2','Injuries causing lost work time per million hours worked.','Lost-time injuries × 1,000,000 ÷ hours worked','EHS system'],
+['training','Training hrs','Training hours per employee','ppl','hrs/FTE',1,1,'a',2.1,.2,0,.1,.25,0,'rudi','func',0,'ops1','Formal training hours in the month for each employee.','Training hours ÷ average headcount','SuccessFactors LMS'],
+['revemp','Revenue/FTE','Revenue per employee','ppl','Rp m',0,1,'a',0,0,0,0,0,0,'rudi','',-1,'fin2','Annualised revenue for each employee.','Net revenue × 12 ÷ headcount','Derived'],
+['highrisks','High risks','Open high risks','rsk','count',0,-1,'s',14,-2,0,.06,-3,[30,.25],'lina','bu',0,'fin1 sup1','Risks rated high or extreme in the register and not yet closed.','Count of open risks with score ≥ 15','Risk register'],
+['overdue','Overdue actions','Overdue audit actions','rsk','count',0,-1,'s',22,-6,0,.1,-7,0,'lina','func',0,'fin1','Audit findings past their agreed fix date.','Count of open actions past due date','Audit tracker'],
+['fsinc','Food safety','Food safety incidents','rsk','count',0,-1,'s',3,-.8,0,.3,-1,[31,.5],'nadia','plant',1,'cus3 com1','Incidents with a food safety impact, including holds and recalls.','Count of logged incidents','QMS'],
+['certs','Certification','Certification compliance','rsk','%',1,1,'a',96,1,0,.004,1.5,0,'nadia','plant',2,'com1 cus1','Halal, BPOM, FSSC 22000 and ISO requirements met.','Requirements met ÷ requirements audited','QMS'],
+['fx','Unhedged FX','Unhedged FX exposure','rsk','%',0,-1,'a',45,-8,0,.05,-10,0,'teguh','cat',0,'fin3 sup1','Share of next 6 months of USD purchases not yet hedged.','Unhedged USD buys ÷ forecast USD buys','Treasury'],
+['cyber','Cyber incidents','Cyber incidents, P1–P2','rsk','count',0,-1,'s',2,-.3,0,.4,-.5,0,'lina','',-1,'ops1 cus1','Security incidents rated priority 1 or 2.','Count of P1 and P2 tickets','SOC ticketing'],
+['emissions','Emissions','Scope 1 and 2 emissions','sus','kt CO₂e',2,-1,'s',9.6,-.5,.5,.02,-.6,0,'fajar','plant',-1,'fin1 rsk1','Greenhouse gases from our own fuel and bought electricity.','Σ activity × emission factor','Sustainability platform'],
+['renew','Renewables','Renewable electricity share','sus','%',1,1,'a',8,6,0,.03,6.5,0,'fajar','plant',2,'fin1','Electricity from solar and certified green sources.','Renewable kWh ÷ total kWh','Energy meters (EMS)'],
+['water','Water/tonne','Water intensity','sus','m³/t',2,-1,'a',3.1,-.12,0,.02,-.15,0,'fajar','plant',1,'ops1 rsk1','Water drawn for each tonne produced.','m³ withdrawn ÷ tonnes produced','Utility meters'],
+['rpack','Recycled pack','Recycled packaging','sus','%',1,1,'a',18,5,0,.02,6,0,'fajar','bu',0,'com1 fin1','Share of packaging weight from recycled material.','Recycled kg ÷ total packaging kg','Packaging spec database'],
+['landfill','Landfill waste','Waste to landfill','sus','%',1,-1,'a',12,-2.5,0,.04,-3,[29,.2],'fajar','plant',1,'ops2','Share of waste that ends in landfill.','Landfill kg ÷ total waste kg','Waste contractor reports'],
+['community','Community','Community investment','sus','Rp bn',2,1,'s',.9,.1,0,.15,.12,0,'fajar','region',-1,'com1','Spending on local nutrition, farmer and school programmes.','Σ programme spend','SAP S/4HANA FI']
+];
+DOM.forEach(d=>d.co='fnb');
+
+// ===== HOLDING: PT Sagara Group Tbk and its subsidiaries (fictional) =====
+const GRP={id:'grp',name:'PT Sagara Group Tbk',short:'Sagara Group',what:'Listed Indonesian holding · 6 subsidiaries in food, sugar, packaging, cold-chain logistics, retail and finance · consolidated in Rp'};
+// ic = intercompany customers (who this company sells to inside the group)
+const COS=[
+ {id:'fnb',name:'PT Sagara Pangan Nusantara',short:'Sagara Pangan',sector:'Food & beverage',ceo:'adrian',eb:'ebitda',ic:['rtl'],what:'Food and beverage manufacturer · 99.8% owned · 3 plants · 3 business units · 7 sales regions · buys sugar from Sagara Agro, packaging from Sagara Kemas, ships with Sagara Logistik'},
+ {id:'agr',name:'PT Sagara Agro Lestari',short:'Sagara Agro',sector:'Sugar estates & mills',ceo:'bambang',ic:['fnb','rtl'],what:'Sugar cane estates and mills in East Java and Lampung · 100% owned · 4 estates, 3 mills · main sugar supplier to Sagara Pangan',
+  roles:{cfo:'wulan',hr:'made',ops:'agus',esg:'nur',com:'fitri',est:'joko',mil:'agus'},
+  doms:[['fin','Finance','cfo'],['est','Estates','est'],['mil','Milling','mil'],['cmm','Sugar sales','com'],['ppl','People & safety','hr'],['esg','Risk & ESG','esg']],
+  p:{R:72,G:24,E:15,W:95,CX:9,HC:6800,AT:8,EN:68,LT:1.4,OT:14,EM:38,RN:55,WA:900,HR:9,CM:.6,amp:1,cd:'agch',pd:'mill',pw:0},
+  sh:{rev:[29,-.12],gm:[29,-.18],ebitda:[29,-.34],ocf:[30,-.35],wc:[30,.15],capex:[30,.18],ltifr:[29,.45],overtime:[29,.3],emissions:[29,.1],highrisks:[29,.4],attrition:[30,.1]}},
+ {id:'pak',name:'PT Sagara Kemas Prima',short:'Sagara Kemas',sector:'Packaging',ceo:'steven',ic:['fnb'],what:'PET preforms, flexible film, corrugated boxes and closures · 85% owned · 3 plants · about 45% of sales go to Sagara Pangan',
+  roles:{cfo:'rina',hr:'siska',ops:'dimas',esg:'siska',com:'kurniawan',sup:'melati'},
+  doms:[['fin','Finance','cfo'],['ops','Converting','ops'],['sup','Materials & supply','sup'],['com','Commercial','com'],['ppl','People & safety','hr'],['esg','Risk & ESG','esg']],
+  p:{R:96,G:19,E:13.5,W:52,CX:7,HC:2100,AT:9,EN:70,LT:.8,OT:11,EM:21,RN:12,WA:160,HR:7,CM:.25,amp:1,cd:'pkcust',pd:'pkplant',pw:1},
+  sh:{rev:[30,-.03],gm:[30,-.14],ebitda:[30,-.22],ocf:[30,-.2],wc:[30,.1],ltifr:[30,.2],highrisks:[30,.2]}},
+ {id:'log',name:'PT Sagara Logistik Dingin',short:'Sagara Logistik',sector:'Cold-chain logistics',ceo:'robert',ic:['fnb','rtl','agr'],what:'Cold-chain and dry logistics · 100% owned · 4 distribution centres, 640 trucks · serves every Sagara company plus external clients',
+  roles:{cfo:'yuni',hr:'rizky',ops:'andi',esg:'rizky',com:'tania',net:'ketut'},
+  doms:[['fin','Finance','cfo'],['ops','Transport','ops'],['net','Warehousing','net'],['com','Customers','com'],['ppl','People & safety','hr'],['esg','Risk & ESG','esg']],
+  p:{R:61,G:17,E:8.5,W:41,CX:6,HC:2900,AT:13,EN:66,LT:1.9,OT:18,EM:44,RN:6,WA:40,HR:8,CM:.2,amp:1,cd:'lcust',pd:'fleet',pw:1},
+  sh:{rev:[31,-.04],gm:[31,-.16],ebitda:[31,-.26],ocf:[31,-.2],ltifr:[30,.4],overtime:[30,.25],emissions:[30,.12],highrisks:[30,.3]}},
+ {id:'rtl',name:'PT Sagara Retail Niaga',short:'Sagara Mart',sector:'Retail',ceo:'lukas',ic:[],what:'Sagara Mart minimarket and supermarket chain · 70% owned · 1,180 stores in Java, Bali and Sumatra · biggest single customer of Sagara Pangan',
+  roles:{cfo:'diana',hr:'bayu',ops:'hari',esg:'bayu',mer:'citra',cx:'anisa',sc:'yosef'},
+  doms:[['fin','Finance','cfo'],['str','Stores','ops'],['mer','Merchandise & supply','mer'],['cx','Shoppers','cx'],['ppl','People & safety','hr'],['esg','Risk & ESG','esg']],
+  p:{R:420,G:21,E:19,W:12,CX:14,HC:14500,AT:22,EN:64,LT:.7,OT:9,EM:36,RN:9,WA:210,HR:10,CM:.5,amp:1,cd:'rfmt',pd:'rreg',pw:2},
+  sh:{rev:[30,-.05],gm:[30,-.04],ebitda:[30,-.1],ocf:[30,-.1],wc:[30,.1]}},
+ {id:'mfn',name:'PT Sagara Multifinance',short:'Sagara Finance',sector:'Trade & farmer finance',ceo:'felix',ic:['fnb','agr'],what:'Working-capital loans to warung and distributors, fleet leases and cane-farmer advances · 100% owned · OJK-licensed',
+  roles:{cfo:'sinta',hr:'yudi',ops:'oki',esg:'yudi',sal:'vera',rsk:'gilang',col:'oki'},
+  doms:[['fin','Finance','cfo'],['prt','Loan portfolio','rsk'],['fnd','Funding','cfo'],['cus','Borrowers & collections','col'],['ppl','People & safety','hr'],['esg','Risk & ESG','esg']],
+  p:{R:34,G:46,E:12,W:3,CX:1.2,HC:1900,AT:15,EN:69,LT:.2,OT:8,EM:1.1,RN:20,WA:12,HR:6,CM:.15,amp:0,cd:'fprod',pd:'freg',pw:0,gmS:'Risk-adj. margin',gmN:'Risk-adjusted margin'},
+  sh:{rev:[30,-.02],gm:[30,-.12],ebitda:[30,-.16],ocf:[30,-.15],highrisks:[30,.25]}}
+];
+COS.forEach((c,i)=>c.i=i);
+Object.assign(PPL,{
+ arief:['Arief Sagara','Group CEO','grp'],ratna:['Ratna Hartono','Group CFO','grp'],kevin:['Kevin Tanoto','Group Treasurer','grp'],laras:['Laras Wibisono','Group Head of ESG & Safety','grp'],doni:['Doni Saputra','Group Chief Risk Officer','grp'],intan:['Intan Permata','Group Head of Strategy','grp'],
+ bambang:['Bambang Sutrisno','President Director, Sagara Agro','agr'],wulan:['Wulan Sari','Finance Director, Sagara Agro','agr'],joko:['Joko Susilo','Estates Director','agr'],agus:['Agus Salim','Milling Director','agr'],eko:['Eko Wahyudi','Mill Manager, Sidoarum','agr'],fitri:['Fitri Handayani','Head of Sugar Sales','agr'],made:['Made Suarsana','HR & Safety Manager, Sagara Agro','agr'],nur:['Nur Aini','Head of ESG, Sagara Agro','agr'],
+ steven:['Steven Halim','President Director, Sagara Kemas','pak'],rina:['Rina Kartika','Finance Director, Sagara Kemas','pak'],dimas:['Dimas Aryo','Operations Director, Sagara Kemas','pak'],irfan:['Irfan Maulana','Plant Manager, Gresik','pak'],melati:['Melati Puspita','Head of Procurement, Sagara Kemas','pak'],kurniawan:['Kurniawan Tjandra','Commercial Director, Sagara Kemas','pak'],siska:['Siska Amelia','HR & HSE Manager, Sagara Kemas','pak'],
+ robert:['Robert Simanjuntak','President Director, Sagara Logistik','log'],yuni:['Yuni Astuti','Finance Director, Sagara Logistik','log'],andi:['Andi Firmansyah','Fleet Director','log'],ketut:['Ketut Wirawan','Network & DC Director','log'],tania:['Tania Lim','Commercial Director, Sagara Logistik','log'],rizky:['Rizky Ramadhan','HSE & People Manager, Sagara Logistik','log'],
+ lukas:['Lukas Effendi','President Director, Sagara Mart','rtl'],diana:['Diana Puspasari','Finance Director, Sagara Mart','rtl'],hari:['Hari Purnomo','Store Operations Director','rtl'],citra:['Citra Maharani','Merchandising Director','rtl'],yosef:['Yosef Manurung','Supply Chain Director, Sagara Mart','rtl'],anisa:['Anisa Rahma','Head of Shopper Experience','rtl'],bayu:['Bayu Setiadi','HR Director, Sagara Mart','rtl'],
+ felix:['Felix Hartanto','President Director, Sagara Finance','mfn'],sinta:['Sinta Wulandari','Finance Director & Treasurer, Sagara Finance','mfn'],gilang:['Gilang Pradana','Chief Risk Officer, Sagara Finance','mfn'],oki:['Oki Nugraha','Head of Collections','mfn'],vera:['Vera Anggraeni','Sales Director, Sagara Finance','mfn'],yudi:['Yudi Kurnia','HR & Compliance, Sagara Finance','mfn']
+});
+// group-level domains
+[['g_fin','Group performance','ratna'],['g_cap','Capital & returns','kevin'],['g_esg','Group ESG & safety','laras'],['ext','External drivers','intan']].forEach(([id,n,lead],i)=>DOM.push({id,n,lead:'p-'+lead,i,co:'grp'}));
+COS.slice(1).forEach(c=>c.doms.forEach(([s,n,r],i)=>DOM.push({id:c.id+'_'+s,n,lead:'p-'+c.roles[r],i,co:c.id})));
+// row: id, short, name, domain, unit, dec, dir, agg, base, drift/yr, seasonal amp, noise, shock, owner role, breakdown, worst segment, definition, formula, source
+const TPL=(p,h)=>{const s=k=>h[k]||0;return[
+['rev','Net revenue','Net revenue','fin','Rp bn',1,1,'s',p.R,p.R*.07,p.amp,.02,s('rev'),'cfo',p.cd,-1,'Sales after returns and discounts, including sales to other Sagara companies.','Gross sales − returns − discounts','SAP S/4HANA FI'],
+['gm',p.gmS||'Gross margin',p.gmN||'Gross margin','fin','%',1,1,'a',p.G,.3,0,.012,s('gm'),'cfo',p.cd,-1,'Share of revenue left after direct costs.','(Revenue − direct costs) ÷ revenue','SAP S/4HANA CO-PA'],
+['ebitda','EBITDA','EBITDA','fin','Rp bn',1,1,'s',p.E,p.E*.08,p.amp,.03,s('ebitda'),'cfo','',-1,'Earnings before interest, tax, depreciation and amortisation; rolls up into consolidated EBITDA.','Gross profit − operating costs','OneStream consolidation'],
+['ocf','Op. cash flow','Operating cash flow','fin','Rp bn',1,1,'s',p.E*.75,p.E*.06,.6,.12,s('ocf'),'cfo','',-1,'Cash generated by operations after working-capital movements.','EBITDA − tax paid ± change in working capital','Treasury cash report'],
+['wc','Working capital','Working capital days','fin','days',1,-1,'a',p.W,-1,0,.03,s('wc'),'cfo','',-1,'Days of revenue tied up in stock and receivables, net of payables.','(Inventory + receivables − payables) ÷ revenue × days','SAP S/4HANA FI'],
+['capex','Capex','Capital expenditure','fin','Rp bn',1,-1,'s',p.CX,p.CX*.05,0,.15,s('capex'),'cfo',p.pd,-1,'Cash spent on assets in the month, against the approved plan.','Σ capitalised spend','SAP S/4HANA AA'],
+['headcount','Headcount','Headcount','ppl','people',0,-1,'s',p.HC,p.HC*.03,0,.004,0,'hr','',-1,'Permanent, contract and seasonal employees at month end.','Count of active employees','SuccessFactors'],
+['attrition','Attrition','Voluntary attrition','ppl','%',1,-1,'a',p.AT,-.3,0,.05,s('attrition'),'hr','',-1,'People who chose to leave, annualised.','Voluntary leavers × 12 ÷ average headcount','SuccessFactors'],
+['engagement','Engagement','Engagement score','ppl','pts',0,1,'a',p.EN,1.2,0,.012,s('engagement'),'hr','',-1,'Pulse survey score out of 100.','Average of 12 engagement questions','Pulse survey'],
+['ltifr','Injury rate','Lost-time injury frequency rate','ppl','per m hrs',2,-1,'a',p.LT,-p.LT*.12,0,.1,s('ltifr'),'ops',p.pd,p.pw,'Injuries causing lost work time per million hours worked; feeds the group injury rate.','Lost-time injuries × 1,000,000 ÷ hours worked','EHS system'],
+['training','Training hrs','Training hours per employee','ppl','hrs/FTE',1,1,'a',2,.2,0,.1,0,'hr','',-1,'Formal training hours in the month for each employee.','Training hours ÷ average headcount','SuccessFactors LMS'],
+['overtime','Overtime','Overtime share of hours','ppl','%',1,-1,'a',p.OT,-.3,.3,.05,s('overtime'),'ops',p.pd,p.pw,'Hours worked above the standard roster.','Overtime hours ÷ total hours','Time & attendance'],
+['emissions','Emissions','Scope 1 and 2 emissions','esg','kt CO₂e',2,-1,'s',p.EM,-p.EM*.04,.4,.02,s('emissions'),'esg',p.pd,-1,'Greenhouse gases from own fuel and bought electricity; rolls up into group emissions.','Σ activity × emission factor','Sustainability platform'],
+['renew','Renewables','Renewable energy share','esg','%',1,1,'a',p.RN,3,0,.03,0,'esg',p.pd,-1,'Energy from bagasse, solar and certified green power.','Renewable energy ÷ total energy','Energy meters'],
+['water','Water use','Water withdrawn','esg','k m³',0,-1,'s',p.WA,-p.WA*.03,.3,.03,s('water'),'esg',p.pd,-1,'Water drawn from wells, rivers and the grid.','Σ metered withdrawal','Utility meters'],
+['highrisks','High risks','Open high risks','esg','count',0,-1,'s',p.HR,-1,0,.08,s('highrisks'),'esg','',-1,'Risks rated high or extreme and not yet closed.','Count of open risks with score ≥ 15','Group risk register'],
+['compliance','Compliance','Regulatory and certification compliance','esg','%',1,1,'a',96,.8,0,.005,s('compliance'),'esg',p.pd,-1,'Licences, certifications and regulatory requirements met.','Requirements met ÷ requirements audited','GRC system'],
+['community','Community','Community investment','esg','Rp bn',2,1,'s',p.CM,p.CM*.1,0,.15,0,'esg','',-1,'Spending on local programmes around our sites.','Σ programme spend','SAP S/4HANA FI']]};
+const TPLE='$gm>$ebitda3 $rev>$ebitda2 $headcount>$ebitda1 $ebitda>$ocf2 $wc>$ocf2 $capex>$ocf1 $engagement>$attrition2 $overtime>$engagement1 $overtime>$ltifr2 $training>$ltifr1 $attrition>$overtime1 $renew>$emissions2 $compliance>$highrisks1 $ltifr>$highrisks1 $ltifr>g_ltifr2 $ocf>g_cash2';
+const SECT={
+agr:[
+['yield','Cane yield','Cane yield per hectare','est','t/ha',1,1,'a',78,1.5,0,.02,[28,-.12],'est','estate',0,'Tonnes of cane harvested per hectare, own estates and smallholders.','Cane harvested ÷ hectares harvested','Estate management system'],
+['sucrose','Cane sucrose','Cane sucrose content (pol)','est','%',2,1,'a',13.2,.1,0,.01,[28,-.05],'est','estate',0,'Sugar content of cane arriving at the mills.','Pol % cane, lab sample average','Mill laboratory (LIMS)'],
+['plasma','Smallholder cane','Smallholder cane supplied','est','k t',0,1,'s',310,15,1,.04,[29,-.1],'est','estate',2,'Cane bought from partner farmers under the plasma scheme.','Σ smallholder cane weighed in','Weighbridge'],
+['harvcost','Harvest cost','Cut, load and haul cost','est','Rp/t',0,-1,'a',118000,3000,0,.015,[30,.1],'est','estate',0,'Cost to cut cane and bring it to the mill gate.','(Cutting + loading + haulage) ÷ t cane','SAP S/4HANA CO'],
+['replant','Replanting','Ratoon replanting done','est','%',1,1,'a',82,2,0,.03,0,'est','estate',3,'Share of the replanting plan completed this season.','Hectares replanted ÷ planned','Estate management system'],
+['irrig','Irrigation cover','Irrigated area share','est','%',1,1,'a',41,2.5,0,.02,0,'est','estate',0,'Share of estate area with working irrigation.','Irrigated ha ÷ planted ha','GIS'],
+['crush','Cane crushed','Cane crushed','mil','k t',0,1,'s',820,30,1,.03,[29,-.18],'mil','mill',0,'Cane put through the mill tandems.','Σ cane weighed into the mills','Mill DCS'],
+['millavail','Mill availability','Mill availability','mil','%',1,1,'a',91,.6,0,.012,[29,-.2],'mil','mill',0,'Share of the crushing season the mill tandem and boilers were running.','Run hours ÷ planned crushing hours','Mill DCS + SAP PM'],
+['recov','Recovery','Sugar recovery (rendemen)','mil','%',2,1,'a',8.1,.1,0,.012,[29,-.06],'mil','mill',0,'Sugar made from each tonne of cane.','Sugar produced ÷ cane crushed','Mill laboratory (LIMS)'],
+['sugar','Sugar made','Sugar produced','mil','k t',1,1,'s',66,3,1,.03,[29,-.22],'mil','mill',0,'White sugar bagged at the three mills.','Σ sugar bagged','Mill DCS'],
+['maint','PM compliance','Planned maintenance done','mil','%',1,1,'a',88,1.5,0,.015,[27,-.08],'mil','mill',0,'Off-season maintenance orders closed on time.','PM orders closed on time ÷ planned','SAP PM'],
+['steam','Boiler fuel','Extra fuel per tonne cane','mil','kg/t',1,-1,'a',6.5,-.3,0,.05,[29,.4],'mil','mill',0,'Coal and diesel burned on top of bagasse for each tonne of cane.','Supplementary fuel kg ÷ t cane','Boiler logs'],
+['icfill','Fill to Sagara Pangan','Sugar fill rate to Sagara Pangan','cmm','%',1,1,'a',97,.3,0,.008,[29,-.18],'com','agch',0,'Intercompany sugar orders from Sagara Pangan shipped in full and on time. When it drops, Sagara Pangan buys sugar on the spot market.','Tonnes shipped on time ÷ tonnes ordered','SAP SD (intercompany)'],
+['icsales','IC sugar sales','Intercompany sugar sales','cmm','Rp bn',1,1,'s',24,2,1,.03,[29,-.2],'com','',-1,'Sugar sold to Sagara Pangan and Sagara Mart; eliminated on consolidation.','Σ intercompany invoices','SAP SD (intercompany)'],
+['price','Sugar price','Realised sugar price','cmm','Rp/kg',0,1,'a',14200,350,0,.01,[30,.04],'com','agch',2,'Average net price per kg across all buyers.','Net sugar revenue ÷ kg sold','SAP S/4HANA CO-PA'],
+['extvol','External sales','External sugar sales volume','cmm','k t',1,1,'s',38,2,1,.04,[30,-.2],'com','agch',2,'Sugar sold to industrial buyers and traders.','Σ external tonnes invoiced','SAP SD'],
+['stock','Sugar stock','Sugar stock cover','cmm','days',0,1,'a',45,0,0,.04,[29,-.3],'com','',-1,'Days of sales the warehouse stock would cover.','Stock tonnes ÷ average daily sales','SAP MM'],
+['molasses','By-products','Molasses and by-product revenue','cmm','Rp bn',2,1,'s',4.2,.3,1,.06,[29,-.15],'com','',-1,'Molasses, bagasse and filter-cake sales.','Σ by-product revenue','SAP SD']],
+pak:[
+['oee','OEE','Overall equipment effectiveness','ops','%',1,1,'a',74,1.5,0,.015,[30,-.04],'ops','pkplant',1,'Good output at full speed as a share of planned time.','Availability × performance × quality','MES'],
+['changeover','Changeover','Average changeover time','ops','min',0,-1,'a',62,-4,0,.05,[30,.15],'ops','pkplant',1,'Minutes from last good piece to first good piece on the next job.','Σ changeover minutes ÷ changeovers','MES'],
+['downtime','Downtime','Unplanned downtime','ops','hours',0,-1,'s',180,-12,0,.08,[30,.3],'ops','pkplant',1,'Line hours lost to breakdowns.','Σ unplanned stop hours','MES + SAP PM'],
+['scrap','Scrap rate','Scrap and trim loss','ops','%',2,-1,'a',3.4,-.2,0,.04,[30,.12],'ops','pkplant',1,'Material lost in converting.','Scrap kg ÷ input kg','MES'],
+['energy','Energy/tonne','Energy per tonne converted','ops','kWh/t',0,-1,'a',640,-15,0,.02,0,'ops','pkplant',1,'Electricity and gas used for each tonne of packaging.','kWh ÷ tonnes converted','Energy meters'],
+['ppm','Customer rejects','Customer rejects','ops','ppm',0,-1,'a',420,-30,0,.08,[31,.25],'ops','pkprod',0,'Pieces rejected by customers per million delivered.','Rejected pieces × 10⁶ ÷ pieces shipped','QMS'],
+['resin','Resin cost','Resin and paper cost index','sup','index',1,-1,'a',100,2,0,.01,[30,.14],'sup','pkmat',0,'Price of the resin, film and paper basket, Jan 2024 = 100. Mostly bought in US dollars.','Σ (price × fixed basket weight)','SAP Ariba + ICIS feed'],
+['resinotif','Supplier OTIF','Supplier on time in full','sup','%',1,1,'a',92,.5,0,.01,[30,-.05],'sup','pkmat',0,'Purchase orders received on time with full quantity.','POs on time and in full ÷ all POs','SAP Ariba'],
+['inv','Inventory days','Inventory days','sup','days',1,-1,'a',38,-1,0,.03,[30,.12],'sup','pkmat',0,'Days of cost of sales held as stock.','Inventory ÷ cost of sales × days','SAP MM'],
+['icfill','Fill to Sagara Pangan','Fill rate to Sagara Pangan','sup','%',1,1,'a',96.5,.3,0,.008,[30,-.05],'sup','pkprod',0,'Intercompany packaging orders shipped on time and in full.','Lines on time and in full ÷ lines ordered','SAP SD (intercompany)'],
+['lead','Lead time','Order lead time','sup','days',1,-1,'a',12,-.3,0,.03,[30,.12],'sup','pkprod',0,'Days from order to delivery.','Σ (delivery date − order date) ÷ orders','SAP SD'],
+['recyc','Recycled content','Recycled resin content','sup','%',1,1,'a',14,4,0,.03,0,'sup','pkprod',0,'Share of resin from recycled sources.','Recycled kg ÷ total resin kg','Spec database'],
+['vol','Volume','Volume converted','com','k t',1,1,'s',9.6,.6,1,.025,[30,-.05],'com','pkprod',-1,'Tonnes of packaging shipped.','Σ tonnes invoiced','SAP SD'],
+['pprice','Price realisation','Price realisation','com','%',1,1,'a',94,.2,0,.004,[30,-.02],'com','pkcust',1,'Price achieved vs list; resin pass-through lags two to three months.','Net price ÷ list price','SAP CO-PA'],
+['icsales','IC sales','Intercompany sales to Sagara Pangan','com','Rp bn',1,1,'s',38,3,1,.03,[30,-.03],'com','',-1,'Packaging sold to Sagara Pangan; eliminated on consolidation.','Σ intercompany invoices','SAP SD (intercompany)'],
+['extshare','External share','External customer share of revenue','com','%',1,1,'a',55,1,0,.015,0,'com','pkcust',1,'Revenue from customers outside the group.','External revenue ÷ revenue','SAP CO-PA'],
+['pipeline','Pipeline','New business pipeline','com','Rp bn',1,1,'s',140,10,0,.06,0,'com','pkcust',1,'Annual value of open tenders and trials.','Σ weighted opportunity value','Salesforce'],
+['claims','Quality claims','Quality claims paid','com','Rp m',0,-1,'s',310,-15,0,.15,[31,.4],'com','pkcust',0,'Credit notes for quality problems.','Σ claim credit notes','SAP SD']],
+log:[
+['otif','Delivery OTIF','Deliveries on time in full','ops','%',1,1,'a',95,.4,0,.006,[30,-.06],'ops','lcust',0,'Drops delivered in the agreed window with every pallet complete.','On-time-in-full drops ÷ all drops','TMS'],
+['fleetup','Fleet availability','Fleet availability','ops','%',1,1,'a',92,.5,0,.01,[30,-.07],'ops','fleet',0,'Trucks fit to run as a share of the fleet.','Available truck-days ÷ fleet truck-days','Fleet telematics'],
+['fill','Truck fill','Truck payload fill','ops','%',1,1,'a',86,.5,0,.01,[30,-.1],'ops','fleet',1,'Payload carried as a share of what the truck is allowed to carry.','Σ tonnes carried ÷ Σ allowed payload','TMS'],
+['trips','Trips','Trips run','ops','k trips',1,-1,'s',21,1,1,.03,[30,.12],'ops','fleet',1,'Truck trips run; more trips for the same pallets means lower payload.','Σ trips','TMS'],
+['fuel','Fuel cost','Fuel cost','ops','Rp bn',1,-1,'s',11,.6,1,.03,[31,.2],'ops','fleet',0,'Diesel bought for own fleet.','Σ fuel card spend','Fuel cards'],
+['accident','Road incidents','Road incidents per m km','ops','per m km',2,-1,'a',1.8,-.15,0,.1,[30,.35],'ops','fleet',1,'Recordable road incidents per million km driven.','Incidents × 10⁶ ÷ km','Telematics + EHS'],
+['dcutil','DC utilisation','DC utilisation','net','%',1,1,'a',82,1,0,.015,[30,-.03],'net','dc',1,'Pallet positions in use.','Occupied ÷ available positions','WMS'],
+['pick','Pick accuracy','Pick accuracy','net','%',2,1,'a',99.2,.1,0,.002,[31,-.008],'net','dc',1,'Order lines picked right first time.','Correct lines ÷ picked lines','WMS'],
+['dwell','Dock-to-stock','Dock-to-stock time','net','hours',1,-1,'a',7.5,-.3,0,.05,[31,.2],'net','dc',1,'Hours from truck arrival to stock available.','Σ hours ÷ receipts','WMS'],
+['excursion','Temp excursions','Cold-chain temperature excursions','net','count',0,-1,'s',9,-1,0,.25,[30,.6],'net','fleet',0,'Loads that left the agreed temperature band.','Count of logged excursions','Reefer sensors'],
+['whcost','Warehouse cost','Cost per pallet stored','net','Rp',0,-1,'a',42000,800,0,.015,[31,.06],'net','dc',1,'Monthly cost to store one pallet.','Warehouse cost ÷ pallet-months','SAP CO'],
+['dcenergy','Cold-room power','Electricity for cold rooms','net','MWh',0,-1,'s',2300,60,.4,.02,[30,.05],'net','dc',0,'Electricity drawn by cold rooms and docks.','Σ metered MWh','Energy meters'],
+['icsales','IC revenue','Revenue from Sagara companies','com','Rp bn',1,1,'s',27,2,1,.025,0,'com','',-1,'Freight and storage billed to other Sagara companies; eliminated on consolidation.','Σ intercompany invoices','SAP SD (intercompany)'],
+['extrev','External revenue','Revenue from external clients','com','Rp bn',1,1,'s',31,3,1,.04,[31,-.08],'com','',-1,'Freight and storage billed outside the group.','Σ external invoices','SAP SD'],
+['rate','Rate per pallet','Average rate per pallet delivered','com','Rp',0,1,'a',185000,4000,0,.01,[31,.03],'com','lcust',3,'Revenue per pallet, including fuel surcharge.','Freight revenue ÷ pallets','SAP CO-PA'],
+['renewal','Renewals','Contract renewal rate','com','%',1,1,'a',90,.5,0,.015,[31,-.05],'com','lcust',3,'Contracts renewed when they came up.','Renewed ÷ due','Salesforce'],
+['claims','Damage claims','Damage and spoilage claims','com','Rp m',0,-1,'s',420,-20,0,.12,[30,.5],'com','lcust',0,'Claims paid for damaged or spoiled goods.','Σ claim payments','SAP FI'],
+['nps','Client NPS','Client net promoter score','com','pts',0,1,'a',38,2,0,.05,[31,-.15],'com','lcust',0,'How likely clients are to recommend us.','% promoters − % detractors','Quarterly survey']],
+rtl:[
+['sss','Same-store sales','Same-store sales growth','str','%',1,1,'a',5.5,0,0,.08,[30,-.35],'ops','rreg',2,'Sales growth of stores open more than a year.','LFL sales ÷ LFL sales last year − 1','POS'],
+['traffic','Transactions','Store transactions','str','m',1,1,'s',38,2,1,.02,[30,-.05],'ops','rreg',2,'Till transactions across all stores.','Σ receipts','POS'],
+['basket','Basket size','Average basket','str','Rp k',0,1,'a',61,2,0,.015,[30,-.03],'ops','rreg',2,'Average spend per receipt.','Sales ÷ receipts','POS'],
+['stores','Stores','Stores open','str','count',0,1,'s',1180,60,0,.002,0,'ops','rreg',-1,'Stores trading at month end.','Count of open stores','Store master'],
+['shrink','Shrinkage','Shrinkage','str','%',2,-1,'a',1.6,-.08,0,.05,[31,.12],'ops','rreg',1,'Stock lost to theft, damage and admin errors.','Shrink value ÷ sales','Stock counts'],
+['labour','Store labour','Store labour cost','str','%',1,-1,'a',8.4,-.1,0,.02,0,'ops','rfmt',0,'Store wages as a share of sales.','Store wages ÷ sales','Payroll'],
+['oos','Out-of-stock','On-shelf out-of-stock','mer','%',1,-1,'a',4.2,-.3,0,.05,[30,.45],'mer','rcat',4,'Shelf gaps found in store audits; sugar and other staples hit hardest in 2026.','Empty facings ÷ planned facings','Shelf audit app'],
+['fill','DC-to-store fill','DC-to-store fill rate','mer','%',1,1,'a',96,.3,0,.008,[30,-.05],'sc','rreg',2,'Store orders filled by our DCs.','Units shipped ÷ units ordered','WMS'],
+['inv','Inventory days','Inventory days','mer','days',1,-1,'a',32,-.5,0,.03,[30,.08],'sc','rcat',1,'Days of cost of sales held as stock.','Inventory ÷ cost of sales × days','SAP Retail'],
+['icbuy','Group purchases','Purchases from Sagara companies','mer','Rp bn',1,1,'s',52,4,1,.03,[30,-.06],'mer','',-1,'Goods bought from Sagara Pangan and Sagara Agro; eliminated on consolidation.','Σ intercompany purchase invoices','SAP Retail'],
+['private','Private label','Private label share','mer','%',1,1,'a',9,1.2,0,.03,0,'mer','rcat',0,'Sales of own-brand products.','Private label sales ÷ sales','SAP Retail'],
+['fresh','Fresh waste','Fresh waste','mer','%',1,-1,'a',5.2,-.3,0,.05,[30,.1],'mer','rreg',3,'Fresh product written off.','Fresh write-off ÷ fresh sales','Stock counts'],
+['members','Loyalty members','Active loyalty members','cx','m',2,1,'a',4.8,.6,0,.02,0,'cx','rreg',-1,'Members who shopped in the last 90 days.','Count of active members','Loyalty platform'],
+['nps','Shopper NPS','Shopper net promoter score','cx','pts',0,1,'a',44,2,0,.04,[31,-.12],'cx','rreg',2,'How likely shoppers are to recommend the store.','% promoters − % detractors','Receipt survey'],
+['online','Online share','Online share of sales','cx','%',1,1,'a',6,1.5,0,.04,0,'cx','rfmt',2,'Sales through the app and marketplaces.','Online sales ÷ sales','E-commerce platform'],
+['promo','Promo spend','Promotion spend','cx','%',1,-1,'a',3.2,0,0,.04,[30,.1],'cx','rcat',0,'Promotions funded by us as a share of sales.','Promo cost ÷ sales','Promo engine'],
+['complaints','Complaints','Shopper complaints','cx','per k tx',2,-1,'a',.9,-.05,0,.08,[31,.2],'cx','rreg',2,'Complaints logged per thousand transactions.','Complaints × 1,000 ÷ receipts','Contact centre'],
+['app','App orders','App orders','cx','k',0,1,'s',410,90,0,.05,0,'cx','rfmt',2,'Orders placed in the Sagara Mart app.','Σ app orders','E-commerce platform']],
+mfn:[
+['book','Loan book','Outstanding loan book','prt','Rp bn',0,1,'a',2400,260,0,.006,[30,-.02],'sal','fprod',-1,'Loans outstanding at month end.','Σ principal outstanding','Core lending system'],
+['disb','Disbursement','New loans disbursed','prt','Rp bn',1,1,'s',310,25,1,.04,[30,-.12],'sal','fprod',0,'New loans paid out in the month.','Σ disbursed principal','Core lending system'],
+['npl','NPL','Non-performing loans','prt','%',2,-1,'a',2.4,-.1,0,.04,[29,.3],'rsk','fprod',3,'Loans more than 90 days overdue; cane-farmer advances went bad in the 2026 drought.','NPL principal ÷ loan book','Core lending system'],
+['cor','Cost of risk','Cost of risk','prt','%',2,-1,'a',2.1,-.05,0,.05,[30,.25],'rsk','fprod',3,'Annualised loan-loss provisions.','Provisions × 12 ÷ average book','SAP FI'],
+['coll','Collection rate','Collection rate','prt','%',1,1,'a',97.2,.2,0,.004,[29,-.025],'col','freg',0,'Instalments collected on the due date.','Collected ÷ due','Collections system'],
+['yield','Portfolio yield','Portfolio yield','prt','%',2,1,'a',16.5,0,0,.006,0,'sal','fprod',0,'Interest and fees earned on the book.','Interest income × 12 ÷ average book','SAP FI'],
+['cof','Cost of funds','Cost of funds','fnd','%',2,-1,'a',8.1,-.1,0,.008,[30,.11],'cfo','ffund',0,'Average rate paid on our borrowings.','Interest expense × 12 ÷ average debt','Treasury'],
+['nim','NIM','Net interest margin','fnd','%',2,1,'a',8.4,.05,0,.01,[30,-.09],'cfo','fprod',0,'Yield minus cost of funds.','(Interest income − interest expense) ÷ average book','SAP FI'],
+['gear','Gearing','Gearing ratio','fnd','x',2,-1,'a',3.4,.05,0,.015,[30,.06],'cfo','',-1,'Debt per rupiah of equity; OJK limit is 10x.','Debt ÷ equity','Treasury'],
+['liq','Liquidity','Liquidity coverage','fnd','months',1,1,'a',5.5,0,0,.04,[30,-.12],'cfo','ffund',0,'Months of disbursement covered by cash and committed lines.','(Cash + undrawn lines) ÷ monthly disbursement','Treasury'],
+['icloan','Holding loan','Loan from the holding','fnd','Rp bn',0,-1,'a',300,10,0,.01,[31,.15],'cfo','',-1,'Shareholder loan from PT Sagara Group Tbk.','Principal outstanding','Treasury'],
+['hedge','Hedged funding','Hedged USD funding','fnd','%',1,1,'a',85,1,0,.02,0,'cfo','ffund',0,'Share of USD borrowings swapped into rupiah.','Hedged USD ÷ USD debt','Treasury'],
+['warung','Warung borrowers','Active warung borrowers','cus','k',1,1,'a',58,6,0,.015,[30,-.05],'sal','freg',0,'Small shops with a live working-capital loan.','Count of active accounts','Core lending system'],
+['dist','Distributor accounts','Active distributor accounts','cus','count',0,1,'a',640,40,0,.02,0,'sal','freg',0,'Distributors financed for their Sagara Pangan purchases.','Count of active accounts','Core lending system'],
+['tat','Approval time','Credit approval time','cus','hours',1,-1,'a',20,-2,0,.06,[30,.2],'rsk','fprod',0,'Hours from application to decision.','Σ hours ÷ decisions','Loan origination'],
+['digital','Digital share','Digital disbursement share','cus','%',1,1,'a',52,6,0,.02,0,'sal','fprod',0,'Loans applied for and paid out in the app.','Digital disbursements ÷ all','Loan origination'],
+['complaints','Complaints','Borrower complaints','cus','per k loans',2,-1,'a',1.4,-.1,0,.08,[31,.15],'col','freg',0,'Complaints per thousand active loans.','Complaints × 1,000 ÷ loans','Contact centre'],
+['fieldprod','Collector output','Accounts per collector','cus','accounts',0,1,'a',310,10,0,.03,[30,-.06],'col','freg',0,'Overdue accounts worked per field collector per month.','Accounts worked ÷ collectors','Collections system']]
+};
+const SECTE={
+agr:'x_dry>agr_yield3 x_dry>agr_sucrose2 x_dry>agr_water2 x_dry>agr_plasma2 agr_irrig>agr_yield2 agr_replant>agr_yield1 agr_yield>agr_crush3 agr_plasma>agr_crush2 agr_millavail>agr_crush3 agr_maint>agr_millavail2 agr_sucrose>agr_recov2 agr_millavail>agr_recov1 agr_crush>agr_sugar3 agr_recov>agr_sugar2 agr_millavail>agr_steam2 agr_sugar>agr_icfill3 agr_stock>agr_icfill2 agr_sugar>agr_stock2 agr_sugar>agr_extvol2 agr_icfill>agr_icsales3 agr_extvol>agr_rev3 agr_icsales>agr_rev2 agr_price>agr_rev2 agr_molasses>agr_rev1 agr_crush>agr_molasses2 agr_harvcost>agr_gm2 agr_steam>agr_gm1 agr_recov>agr_gm2 x_fuel>agr_harvcost2 agr_steam>agr_emissions2 agr_overtime>agr_harvcost1 mfn_disb>agr_plasma1 agr_icfill>rtl_oos1',
+pak:'x_idr>pak_resin3 x_resin>pak_resin3 pak_resinotif>pak_inv1 pak_resin>pak_gm3 pak_pprice>pak_gm2 pak_oee>pak_gm1 pak_downtime>pak_oee3 pak_changeover>pak_oee2 pak_scrap>pak_oee1 pak_attrition>pak_oee1 pak_oee>pak_icfill2 pak_resinotif>pak_icfill2 pak_icfill>pak_lead1 pak_oee>pak_lead1 pak_ppm>pak_claims2 pak_scrap>pak_ppm1 pak_vol>pak_rev3 pak_pprice>pak_rev2 pak_icsales>pak_rev2 pak_icfill>pak_icsales1 pak_energy>pak_emissions2 pak_lead>pak_pipeline1 pak_claims>pak_extshare1 pak_icfill>supotif2 pak_recyc>rpack2',
+log:'x_fuel>log_fuel3 x_odol>log_fill3 log_fill>log_trips3 log_trips>log_fuel2 log_fleetup>log_otif2 log_trips>log_otif1 log_dwell>log_otif1 log_fleetup>log_trips1 log_fuel>log_gm3 log_rate>log_gm2 log_whcost>log_gm1 log_accident>log_fleetup2 log_accident>log_ltifr2 log_excursion>log_claims3 log_fleetup>log_excursion2 log_pick>log_claims1 log_dcutil>log_whcost2 log_dcenergy>log_whcost1 log_dcenergy>log_emissions1 log_trips>log_emissions2 log_otif>log_nps2 log_claims>log_nps2 log_nps>log_renewal2 log_renewal>log_extrev2 log_extrev>log_rev3 log_icsales>log_rev2 log_rate>log_rev1 log_otif>otif2 log_excursion>complaints1 log_otif>rtl_fill2 x_fuel>logcost1',
+rtl:'rtl_fill>rtl_oos3 rtl_oos>rtl_sss2 rtl_traffic>rtl_sss3 rtl_basket>rtl_sss2 rtl_sss>rtl_rev3 rtl_stores>rtl_rev1 rtl_online>rtl_rev1 rtl_members>rtl_traffic1 rtl_nps>rtl_traffic1 rtl_oos>rtl_nps2 rtl_complaints>rtl_nps1 rtl_oos>rtl_complaints1 rtl_private>rtl_gm1 rtl_shrink>rtl_gm2 rtl_promo>rtl_gm2 rtl_fresh>rtl_gm1 rtl_labour>rtl_ebitda1 rtl_inv>rtl_wc2 rtl_app>rtl_online2 rtl_oos>rtl_icbuy1 otif>rtl_oos2 rtl_traffic>volume1',
+mfn:'x_rate>mfn_cof3 x_idr>mfn_cof1 mfn_hedge>mfn_cof1 mfn_cof>mfn_nim3 mfn_yield>mfn_nim2 mfn_coll>mfn_npl3 x_dry>mfn_npl2 mfn_npl>mfn_cor3 mfn_fieldprod>mfn_coll2 mfn_attrition>mfn_fieldprod1 mfn_cor>mfn_gm3 mfn_nim>mfn_gm3 mfn_disb>mfn_book3 mfn_book>mfn_rev3 mfn_tat>mfn_disb2 mfn_warung>mfn_disb2 mfn_liq>mfn_disb1 mfn_gear>mfn_liq1 mfn_icloan>mfn_gear1 mfn_digital>mfn_tat2 mfn_complaints>mfn_warung1 mfn_warung>reach1 mfn_dist>dso1 mfn_icloan>g_nd1'
+};
+const GROW=[
+['g_elim','IC eliminations','Intercompany eliminations','g_fin','Rp bn',1,1,'s',0,0,0,0,0,'ratna','',-1,'Sales between Sagara companies, removed so the group does not count them twice.','Σ intercompany sales','OneStream consolidation'],
+['g_rev','Cons. revenue','Consolidated revenue','g_fin','Rp bn',1,1,'s',0,0,0,0,0,'ratna','',-1,'Revenue of all six subsidiaries less intercompany eliminations.','Σ subsidiary revenue − eliminations','OneStream consolidation'],
+['g_hold','Holding costs','Holding company costs','g_fin','Rp bn',1,-1,'s',5.5,.3,0,.04,0,'ratna','',-1,'Board, group functions and shared services not charged out.','Σ holding cost centres','SAP FI (holding)'],
+['g_ebitda','Cons. EBITDA','Consolidated EBITDA','g_fin','Rp bn',1,1,'s',0,0,0,0,0,'ratna','',-1,'Group earnings before interest, tax, depreciation and amortisation. The headline number the board watches.','Σ subsidiary EBITDA − holding costs','OneStream consolidation'],
+['g_margin','EBITDA margin','Consolidated EBITDA margin','g_fin','%',1,1,'a',0,0,0,0,0,'ratna','',-1,'Consolidated EBITDA as a share of consolidated revenue.','Cons. EBITDA ÷ cons. revenue','Derived'],
+['g_cash','Cash conversion','Cash conversion','g_fin','%',1,1,'a',82,.5,0,.03,[30,-.14],'ratna','',-1,'How much of EBITDA turns into operating cash.','Σ operating cash flow ÷ cons. EBITDA','Treasury'],
+['g_nd','Net debt/EBITDA','Net debt to EBITDA','g_cap','x',2,-1,'a',2.3,-.1,0,.02,[31,.14],'kevin','',-1,'Group leverage; bank covenant is 3.5x.','(Borrowings − cash) ÷ last-12-month cons. EBITDA','Treasury'],
+['g_roic','ROIC','Return on invested capital','g_cap','%',1,1,'a',11.8,.4,0,.015,[30,-.13],'ratna','',-1,'After-tax operating profit on the capital tied up in the group.','NOPAT ÷ (equity + net debt)','OneStream consolidation'],
+['g_div','Dividend capacity','Dividend capacity','g_cap','Rp bn',1,1,'s',38,3,0,.05,[30,-.25],'ratna','',-1,'Cash the holding could pay out this month and stay inside its leverage policy.','Upstreamed dividends − holding costs − debt service','Treasury'],
+['g_capex','Group capex','Group capex','g_cap','Rp bn',1,-1,'s',0,0,0,0,0,'kevin','',-1,'Capital expenditure of the subsidiaries.','Σ subsidiary capex','SAP AA'],
+['g_cod','Cost of debt','Average cost of debt','g_cap','%',2,-1,'a',7.4,-.05,0,.006,[30,.09],'kevin','',-1,'Average interest rate on group borrowings.','Interest expense × 12 ÷ average debt','Treasury'],
+['g_cov','Interest cover','Interest cover','g_cap','x',1,1,'a',6.2,.2,0,.02,[30,-.15],'kevin','',-1,'How many times EBITDA covers interest; covenant floor is 3x.','Cons. EBITDA ÷ interest expense','Treasury'],
+['g_ltifr','Group injury rate','Group lost-time injury frequency rate','g_esg','per m hrs',2,-1,'a',.95,-.1,0,.06,[29,.35],'laras','',-1,'Lost-time injuries per million hours, all companies.','Σ injuries × 10⁶ ÷ Σ hours','Group EHS'],
+['g_emis','Group emissions','Group scope 1 and 2 emissions','g_esg','kt CO₂e',1,-1,'s',0,0,0,0,0,'laras','',-1,'Greenhouse gases of all six subsidiaries.','Σ subsidiary emissions','Sustainability platform'],
+['g_sll','SLL targets met','Sustainability-linked loan targets met','g_esg','count',0,1,'a',5,0,0,0,[30,-.4],'laras','',-1,'Of the five targets in the group sustainability-linked loan; missing them raises the margin.','Count of targets on track (of 5)','Treasury + ESG'],
+['g_hrisk','Group high risks','Open high risks, all companies','g_esg','count',0,-1,'s',0,0,0,0,0,'doni','',-1,'High and extreme risks open across the group.','Σ subsidiary high risks','Group risk register'],
+['g_hc','Group headcount','Group headcount','g_esg','people',0,-1,'s',0,0,0,0,0,'laras','',-1,'Employees of all subsidiaries.','Σ subsidiary headcount','SuccessFactors'],
+['g_esgscore','ESG risk rating','ESG risk rating (lower is better)','g_esg','pts',1,-1,'a',24,-1,0,.01,[31,.06],'laras','',-1,'Third-party ESG risk score used by bond investors.','Agency score','Rating agency'],
+['x_dry','Rainfall','Rainfall vs long-term normal, East Java','ext','%',0,1,'a',100,0,0,.06,[28,-.35],'intan','',-1,'El Niño dry season from mid-2026: less rain on the cane estates.','Rain ÷ 30-year average × 100','BMKG weather data'],
+['x_sugar','World sugar','World raw sugar price','ext','US¢/lb',1,-1,'a',20,.3,0,.03,[29,.14],'intan','',-1,'ICE No. 11 raw sugar price; sets the cost of spot sugar.','Monthly average','ICE futures'],
+['x_idr','USD/IDR','Rupiah per US dollar','ext','Rp',0,-1,'a',15600,300,0,.008,[30,.08],'kevin','',-1,'Rupiah weakness from Q3 2026 raises dollar-priced resin, equipment and debt.','Monthly average JISDOR','Bank Indonesia'],
+['x_fuel','Diesel price','Industrial diesel price','ext','Rp/l',0,-1,'a',13500,300,0,.01,[31,.18],'intan','',-1,'Non-subsidised diesel price; jumped in August 2026.','Monthly average','Pertamina price list'],
+['x_resin','PET resin','Asian PET resin price','ext','US$/t',0,-1,'a',1050,10,0,.02,[30,.1],'intan','',-1,'Asian PET resin benchmark.','Monthly average','ICIS'],
+['x_rate','BI rate','Bank Indonesia policy rate','ext','%',2,-1,'a',6,-.25,0,0,[30,.13],'kevin','',-1,'Budget assumed rate cuts; the bank raised rates to defend the rupiah instead.','Month-end rate','Bank Indonesia'],
+['x_odol','Truck payload cap','Allowed truck payload (Zero ODOL)','ext','%',0,1,'a',100,0,0,0,[30,-.18],'intan','',-1,'Zero over-dimension over-load enforcement from July 2026 cut legal payload per truck.','Allowed payload ÷ 2025 payload × 100','Ministry of Transport rules']
+];
+const PARTS={
+ g_elim:['agr_icsales','pak_icsales','log_icsales','rtl_icbuy'],
+ g_rev:['revenue','agr_rev','pak_rev','log_rev','rtl_rev','mfn_rev','-g_elim'],
+ g_ebitda:['ebitda','agr_ebitda','pak_ebitda','log_ebitda','rtl_ebitda','mfn_ebitda','-g_hold'],
+ g_emis:['emissions','agr_emissions','pak_emissions','log_emissions','rtl_emissions','mfn_emissions'],
+ g_capex:['agr_capex','pak_capex','log_capex','rtl_capex','mfn_capex'],
+ g_hrisk:['highrisks','agr_highrisks','pak_highrisks','log_highrisks','rtl_highrisks','mfn_highrisks'],
+ g_hc:['headcount','agr_headcount','pak_headcount','log_headcount','rtl_headcount','mfn_headcount']
+};
+const GRPE='g_ebitda>g_margin3 g_rev>g_margin1 g_ebitda>g_nd3 g_cash>g_nd2 g_cod>g_nd1 x_rate>g_cod3 x_idr>g_cod1 g_ebitda>g_roic3 g_capex>g_roic1 g_ebitda>g_cov3 g_cod>g_cov2 g_ebitda>g_div2 g_nd>g_div2 g_cash>g_div2 g_emis>g_sll2 g_ltifr>g_sll2 g_emis>g_esgscore2 g_ltifr>g_esgscore1 g_hrisk>g_esgscore1 ocf>g_cash2 ltifr>g_ltifr2';
+const NEWID=new Set();
+const toRaw=(pre,roles)=>r=>{const id=pre+r[0];if(r[12])NEWID.add(id);return[id,r[1],r[2],pre+r[3],r[4],r[5],r[6],r[7],r[8],r[9],r[10],r[11],0,r[12],(roles&&roles[r[13]])||r[13],r[14],r[15],'',r[16],r[17],r[18]]};
+COS.slice(1).forEach(c=>RAW.push(...TPL(c.p,c.sh).concat(SECT[c.id]).map(toRaw(c.id+'_',c.roles))));
+RAW.push(...GROW.map(toRaw('',null)));
+COS.forEach(c=>c.eb=c.eb||c.id+'_ebitda');
+const M=RAW.map(r=>{const[id,s,n,dom,unit,dec,dir,agg,base,drift,amp,noise,bdrift,shock,owner,dim,worst,lk,def,formula,src]=r;return{id,s,n,dom,co:DOM.find(d=>d.id===dom).co,parts:PARTS[id],unit,dec,dir,agg,base,drift,amp,noise,bdrift,shock,owner:'p-'+owner,dim,worst,def,formula,src}});
+const MI=Object.fromEntries(M.map(m=>[m.id,m]));
+
+const INI=[
+['line4','Pasuruan Line 4 ramp-up','ops','yoga','At risk',62,'Mar 2027','oee util scrap downtime ltifr landfill'],
+['hedge','Sugar and USD hedging programme','fin','teguh','On plan',70,'Jun 2027','rmi gm fx netdebt'],
+['d2s','E-commerce direct-to-shop app','com','putri','On plan',48,'Sep 2027','reach npd revenue'],
+['rtm','General trade route-to-market redesign','com','bima','On plan',55,'Dec 2027','reach trade logcost dso'],
+['sop','S&OP and demand planning rollout','sup','dewi','Late',35,'Feb 2027','forecast stockout invdays otif'],
+['wcap','Working capital sprint','fin','maya','At risk',40,'Mar 2027','dso invdays ocf'],
+['solar','Solar rooftop, Cikarang and Medan','sus','fajar','On plan',80,'Apr 2027','renew emissions energy'],
+['rpet','Recycled PET bottle switch','sus','fajar','On plan',45,'Dec 2027','rpack unitcost'],
+['lead','Supervisor leadership and retention','ppl','rudi','On plan',60,'Jun 2027','attrition engagement training'],
+['safe','Zero-harm safety programme','ppl','hendra','At risk',50,'Dec 2026','ltifr'],
+['cyber','Cyber security uplift','rsk','lina','On plan',66,'Mar 2027','cyber overdue'],
+['fssc','FSSC 22000 recertification, Medan','rsk','nadia','Late',72,'Jan 2027','certs fsinc complaints']
+,
+['sugarsec','Group sugar security programme','g_fin','arief','At risk',30,'Jun 2027','g_ebitda agr_icfill agr_millavail rmi agr_stock'],
+['treasury','Group FX and rate hedging policy','g_cap','kevin','On plan',55,'Mar 2027','g_nd g_cod x_idr x_rate mfn_cof pak_resin'],
+['netzero','Group decarbonisation roadmap','g_esg','laras','On plan',35,'Dec 2028','g_emis g_sll agr_emissions log_emissions emissions'],
+['onesafe','One Sagara safety standard','g_esg','laras','At risk',45,'Jun 2027','g_ltifr agr_ltifr log_ltifr ltifr log_accident'],
+['shared','Shared services and group procurement','g_fin','ratna','On plan',60,'Sep 2027','g_hold x_fuel x_resin'],
+['millfix','Sidoarum boiler and mill tandem overhaul','agr_mil','agus','At risk',35,'Apr 2027','agr_millavail agr_crush agr_recov agr_steam agr_maint'],
+['irrig','Drip irrigation and drought-tolerant cane','agr_est','joko','On plan',40,'Dec 2027','agr_yield agr_sucrose agr_irrig agr_water'],
+['plasma','Smallholder cane partnership','agr_est','joko','On plan',58,'Sep 2027','agr_plasma mfn_npl'],
+['cogen','Bagasse cogeneration','agr_esg','nur','On plan',50,'Jun 2028','agr_renew agr_emissions agr_steam'],
+['harvsafe','Harvest season safety drive','agr_ppl','made','Late',40,'Jan 2027','agr_ltifr agr_overtime'],
+['resinhedge','Resin index pass-through and USD hedge','pak_fin','rina','At risk',45,'Mar 2027','pak_resin pak_pprice pak_gm'],
+['smed','Quick changeover (SMED), Gresik','pak_ops','irfan','On plan',65,'Feb 2027','pak_changeover pak_oee pak_downtime'],
+['rpetline','rPET recycling line, Gresik','pak_esg','siska','On plan',30,'Dec 2027','pak_recyc rpack pak_emissions'],
+['extgrow','External FMCG growth plan','pak_com','kurniawan','On plan',50,'Dec 2027','pak_extshare pak_pipeline'],
+['fleetrenew','Reefer fleet renewal and telematics','log_ops','andi','On plan',40,'Sep 2027','log_fleetup log_fuel log_accident log_excursion'],
+['odolplan','Zero-ODOL fleet re-plan','log_ops','andi','Late',25,'Mar 2027','log_fill log_trips logcost'],
+['evvan','Electric last-mile vans','log_esg','rizky','On plan',20,'Dec 2028','log_emissions log_fuel'],
+['wms','WMS upgrade, Surabaya DC','log_net','ketut','On plan',70,'Feb 2027','log_pick log_dwell'],
+['cao','Computer-assisted store ordering','rtl_mer','yosef','At risk',45,'Apr 2027','rtl_oos rtl_fill rtl_inv'],
+['loyal','Sagara Mart loyalty app','rtl_cx','anisa','On plan',60,'Jun 2027','rtl_members rtl_traffic rtl_app'],
+['plabel','Private label expansion','rtl_mer','citra','On plan',50,'Dec 2027','rtl_private rtl_gm'],
+['shrink','Store loss prevention','rtl_str','hari','On plan',55,'Mar 2027','rtl_shrink'],
+['fundmix','Funding diversification and bond issue','mfn_fnd','sinta','At risk',40,'Mar 2027','mfn_cof mfn_gear mfn_liq'],
+['collect','Digital collections','mfn_cus','oki','On plan',62,'Feb 2027','mfn_coll mfn_npl mfn_fieldprod'],
+['scoring','Warung and farmer credit scoring','mfn_prt','gilang','On plan',48,'Jun 2027','mfn_npl mfn_tat mfn_warung']
+].map(([id,n,dom,owner,st,pg,due,ms])=>({id,n,dom,co:DOM.find(d=>d.id===dom).co,owner:'p-'+owner,st,pg,due,ms:ms.split(' ')}));
+
+// seeded random
+const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
+const mul=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+
+// storyline from mid-2026: sugar and packaging price spike, Pasuruan Line 4 ramp-up problems
+const STORY=new Set(['rmi','gm','unitcost','oee','downtime','scrap','stockout','otif','ltifr','ocf',...NEWID]);
+// a = actual, b = budget, u = actual without the shock (lets us place the shock on the culprit segment)
+const SER={};
+const DER={
+ ebitda:(g,t)=>g('revenue')[t]*(g('gm')[t]-22.8)/100,
+ netmargin:(g,t)=>g('gm')[t]-28.4,
+ revemp:(g,t)=>g('revenue')[t]*12/g('headcount')[t]*1000
+};
+for(const m of M){
+ if(DER[m.id]||m.parts||m.id==='g_margin')continue;
+ const r=mul(hash(m.id)),a=[],b=[],u=[];
+ for(let t=0;t<N;t++){
+  const s=1+m.amp*(S[t%12]-1),g=(r()+r()+r()-1.5)*1.15;
+  const x0=(m.base+m.drift*t/12)*s*(1+m.noise*g);let x=x0;
+  if(m.shock&&t>=m.shock[0])x*=1+m.shock[1]*(STORY.has(m.id)?1:.3)*Math.min(1,(t-m.shock[0]+1)/4);
+  if(m.unit==='count')x=Math.round(x);
+  a.push(Math.max(0,x));u.push(Math.max(0,x0));b.push(Math.max(0,(m.base+m.drift*t/12)*s));
+ }
+ SER[m.id]={a,b,u};
+}
+DER.g_margin=(g,t)=>g('g_ebitda')[t]/g('g_rev')[t]*100;
+const TT=[...Array(N).keys()],der=(id,f)=>SER[id]={a:TT.map(t=>f(k=>SER[k].a,t)),b:TT.map(t=>f(k=>SER[k].b,t)),u:TT.map(t=>f(k=>SER[k].u,t))};
+for(const id in DER)if(id!=='g_margin')der(id,DER[id]);
+// consolidation: parts summed (a leading '-' subtracts), in definition order
+for(const m of M)if(m.parts)der(m.id,(g,t)=>m.parts.reduce((s,p)=>s+(p[0]==='-'?-g(p.slice(1))[t]:g(p)[t]),0));
+der('g_margin',DER.g_margin);
+
+// causal graph: cause>effect + weight 1..3
+const ED='rmi>gm3 unitcost>gm2 price>gm2 trade>gm1 gm>ebitda3 revenue>ebitda2 logcost>ebitda1 headcount>ebitda1 gm>netmargin3 ebitda>netdebt3 fx>netdebt1 ebitda>ocf2 invdays>ocf2 dso>ocf2 oee>unitcost3 util>unitcost2 energy>unitcost1 oee>util3 oee>otif2 oee>stockout2 downtime>oee3 scrap>oee2 attrition>oee1 training>oee1 ltifr>downtime1 engagement>attrition2 stockout>otif3 forecast>stockout2 supotif>stockout1 forecast>invdays2 otif>nps3 otif>retention2 otif>complaints1 fsinc>complaints2 certs>fsinc1 volume>revenue3 price>revenue2 trade>revenue1 npd>revenue1 reach>volume2 share>volume2 stockout>volume1 retention>volume1 revenue>revemp2 headcount>revemp2 energy>emissions3 renew>emissions2 scrap>landfill2 overdue>highrisks1 cyber>highrisks1 fx>highrisks1 concentration>highrisks1';
+const IN={},OUT={};M.forEach(m=>{IN[m.id]=[];OUT[m.id]=[]});
+// cross-company links live in SECTE (sector chains) and GRPE (consolidation); TPLE is repeated for every subsidiary
+const ALLE=[ED,GRPE,...COS.slice(1).map(c=>TPLE.replace(/\$/g,c.id+'_')+' '+SECTE[c.id])].join(' ');
+ALLE.split(' ').forEach(s=>{const[,c,e,w]=s.match(/^([a-z_]+)>([a-z_]+)(\d)$/);if(!IN[e]||!OUT[c])throw Error('edge '+s);IN[e].push({c,w:+w});OUT[c].push({e,w:+w})});
+M.forEach(m=>m.parts&&m.parts.forEach(p=>{if(p[0]!=='-')OUT[p].push({e:m.id,w:3})}));
+
+// entities: segments of every breakdown, plus production lines under each plant
+const SL={region:['reg',['jabo','jabar','jateng','jatim','sumatra','kalimantan','sulawesi']],plant:['plant',['cik','pas','med']],channel:['ch',['gt','mt','ecom','horeca']],bu:['bu',['bev','dairy','snacks']],func:['fn',['mfg','scl','sales','support']],cat:['mat',['sugar','milk','pack','flav']]};
+const LN=[3,4,2],CUL=[1,3]; // lines per plant; culprit = Pasuruan Line 4
+const PHYS={plant:1,cat:1}; // physical sources are always causes; other breakdowns only when a metric has no driver metric
+const KIND={region:'Region',plant:'Plant',channel:'Channel',bu:'Business unit',func:'Function',cat:'Material & supplier',line:'Production line'};
+const PMD={region:'otif',plant:'oee',channel:'revenue',bu:'gm',func:'attrition',cat:'rmi',line:'oee'};
+const OWN={plant:i=>['hendra','yoga','hendra'][i],cat:()=>'dewi',region:()=>'bima',channel:i=>i===2?'putri':'bima',bu:()=>'bima',func:()=>'rudi'};
+const EINI={'e-plant-pas':['line4','safe'],'e-line-pas4':['line4','safe'],'e-mat-sugar':['hedge','sugarsec'],'e-mat-pack':['rpet','resinhedge'],'e-ch-ecom':['d2s'],'e-ch-gt':['rtm'],
+ 'e-mill-sid':['millfix','sugarsec'],'e-est-lum':['irrig'],'e-fl-dry':['odolplan'],'e-fl-reefer':['fleetrenew'],'e-pm-pet':['resinhedge','treasury'],'e-fp-cane':['scoring','plasma'],'e-ff-bank':['fundmix','treasury'],'e-rc-staple':['cao'],'e-pk-grs':['smed'],'e-dc-sby':['wms']};
+// subsidiary breakdowns: dim, label, segment names, weights, key prefix, keys, kind, headline metric, owner(s), physical source?
+[['estate','Estate',['Lumajang estate','Kediri estate','Jember estate','Lampung Tengah estate'],[.32,.26,.22,.2],'est',['lum','kdr','jbr','lpg'],'Cane estate','agr_yield','joko',1],
+ ['mill','Mill',['Sidoarum mill','Kalibening mill','Pagerwojo mill'],[.42,.33,.25],'mill',['sid','klb','pgw'],'Sugar mill','agr_millavail',['eko','agus','agus'],1],
+ ['agch','Customer',['Sagara Pangan (intercompany)','Sagara Mart (intercompany)','Industrial buyers','Domestic traders'],[.38,.12,.28,.22],'agc',['spn','mart','ind','trd'],'Sugar customer','agr_rev','fitri',0],
+ ['pkplant','Plant',['Cikarang packaging plant','Gresik packaging plant','Batam packaging plant'],[.42,.36,.22],'pk',['cik','grs','btm'],'Packaging plant','pak_oee',['dimas','irfan','dimas'],1],
+ ['pkprod','Product',['PET preforms','Flexible film','Corrugated boxes','Caps & closures'],[.36,.27,.24,.13],'pp',['pet','flex','corr','caps'],'Product line','pak_vol','kurniawan',0],
+ ['pkmat','Material',['PET resin','PE film resin','Kraft paper','Inks & adhesives'],[.44,.24,.22,.1],'pm',['pet','pe','kraft','ink'],'Material & supplier','pak_resin','melati',1],
+ ['pkcust','Customer',['Sagara Pangan (intercompany)','External FMCG','Pharma & personal care'],[.45,.4,.15],'pc',['spn','fmcg','pharma'],'Packaging customer','pak_rev','kurniawan',0],
+ ['dc','DC',['Cikarang DC','Surabaya DC','Medan DC','Makassar DC'],[.38,.3,.18,.14],'dc',['cik','sby','med','mks'],'Distribution centre','log_dcutil','ketut',1],
+ ['fleet','Fleet',['Reefer trucks','Dry trucks','Subcontracted 3PL','Last-mile vans'],[.34,.32,.22,.12],'fl',['reefer','dry','tpl','van'],'Fleet','log_fleetup','andi',1],
+ ['lcust','Customer',['Sagara Pangan (intercompany)','Sagara Mart (intercompany)','Sagara Agro (intercompany)','External clients'],[.4,.22,.08,.3],'lc',['spn','mart','agro','ext'],'Logistics customer','log_otif','tania',0],
+ ['rreg','Store region',['Jabodetabek stores','Jawa Barat stores','Jawa Timur stores','Bali & Nusa Tenggara stores','Sumatra stores'],[.34,.2,.22,.1,.14],'st',['jabo','jabar','jatim','bali','sum'],'Store cluster','rtl_sss','hari',0],
+ ['rcat','Category',['Packaged food & drinks','Fresh','Household','Personal care','Staples (sugar, rice, oil)'],[.34,.14,.16,.14,.22],'rc',['fnb','fresh','home','care','staple'],'Store category','rtl_oos','citra',0],
+ ['rfmt','Format',['Minimarket','Supermarket','Online','Wholesale club'],[.58,.22,.08,.12],'rf',['mini','super','online','whs'],'Store format','rtl_rev','hari',0],
+ ['fprod','Product',['Warung working capital','Distributor finance','Fleet & equipment lease','Farmer cane advance'],[.38,.32,.18,.12],'fp',['warung','dist','lease','cane'],'Loan product','mfn_npl','vera',0],
+ ['freg','Region',['Java','Sumatra','Kalimantan','Sulawesi & East'],[.58,.2,.12,.1],'fr',['java','sum','kal','sul'],'Lending region','mfn_book','vera',0],
+ ['ffund','Funding',['Bank loans','Bonds','Holding loan'],[.55,.3,.15],'ff',['bank','bond','hold'],'Funding source','mfn_cof','sinta',1]
+].forEach(([dim,lab,nm,w,pre,keys,kind,pm,own,phys])=>{SEG[dim]=[lab,nm,w];SL[dim]=[pre,keys];KIND[dim]=kind;PMD[dim]=pm;OWN[dim]=i=>Array.isArray(own)?own[i]:own;if(phys)PHYS[dim]=1});
+// cross-company causes of an entity: the thing it is bought from or exposed to, in another company or outside the group
+const XC={'e-mat-sugar':[['agr_icfill',3],['x_sugar',1]],'e-mat-pack':[['pak_icfill',2],['pak_resin',2],['x_idr',1]],'e-pm-pet':[['x_resin',3],['x_idr',2]],'e-pm-pe':[['x_idr',2]],
+ 'e-fp-cane':[['x_dry',3]],'e-ff-bank':[['x_rate',3]],'e-ff-bond':[['x_rate',2],['x_idr',1]],'e-fl-dry':[['x_odol',3],['x_fuel',2]],'e-fl-reefer':[['x_fuel',2]],'e-fl-tpl':[['x_fuel',2],['x_odol',1]],
+ 'e-rc-staple':[['agr_icfill',3]],'e-rc-fnb':[['otif',2],['log_otif',1]],'e-est-lum':[['x_dry',3]],'e-est-kdr':[['x_dry',2]],'e-est-jbr':[['x_dry',2]],'e-reg-kalimantan':[['log_otif',2]]};
+const XE={};for(const k in XC)XC[k].forEach(([id])=>(XE[id]=XE[id]||[]).push(k));
+const ekey=(dim,i)=>'e-'+SL[dim][0]+'-'+SL[dim][1][i];
+const lkey=(p,j)=>'e-line-'+SL.plant[1][p]+(j+1);
+const ENT={};
+for(const dim in SL)SEG[dim][1].forEach((nm,ix)=>{const k=ekey(dim,ix);ENT[k]={k,t:'e',dim,ix,name:dim==='plant'?nm+' plant':nm,short:nm,kind:KIND[dim],m:MI[PMD[dim]],owner:'p-'+OWN[dim](ix)}});
+LN.forEach((n,p)=>{for(let j=0;j<n;j++){const k=lkey(p,j);ENT[k]={k,t:'e',dim:'line',p,j,name:SEG.plant[1][p]+' Line '+(j+1),short:'Line '+(j+1),kind:KIND.line,m:MI.oee,owner:'p-'+(p===1?'yoga':'hendra'),parent:ekey('plant',p)}}});
+const PLANTM=M.filter(m=>m.dim==='plant');
+
+let tfull=false,P=N-1,cmp='bud',F='g',trail=['g'],prevF=null,POS={},busy=false,CC={};
+const val=(m,t)=>SER[m.id].a[t];
+const cv=(m,t)=>cmp==='bud'?SER[m.id].b[t]:(t>=12?SER[m.id].a[t-12]:null);
+const cname=()=>cmp==='bud'?'budget':'last year';
+const gap=(m,t)=>{const c=cv(m,t);return c==null?null:m.dir*(val(m,t)-c)/(Math.abs(c)||1)};
+const stat=(m,t=P)=>{const g=gap(m,t);return g==null?'on':g>=-.015?'on':g>=-.05?'w':'off'};
+const SN={on:'On track',w:'Watch',off:'Off track'},SC={on:'ok',w:'warn',off:'bad'},SV={on:'var(--ok)',w:'var(--warn)',off:'var(--bad)','':'var(--dim)'};
+const nf=(v,d)=>v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+function fmt(m,v){
+ if(v==null||isNaN(v))return '—';
+ const d=m.dec,u=m.unit;
+ if(u==='Rp bn')return 'Rp '+nf(v,d)+' bn';
+ if(u==='Rp m')return 'Rp '+nf(v,d)+' m';
+ if(u==='Rp/case')return 'Rp '+nf(v,d);
+ if(u==='Rp')return 'Rp '+nf(v,d);
+ if(u==='Rp k')return 'Rp '+nf(v,d)+'k';
+ if(u.startsWith('Rp/'))return 'Rp '+nf(v,d)+u.slice(2);
+ if(u==='%')return nf(v,d)+'%';
+ if(u==='x')return nf(v,d)+'x';
+ if(u==='count')return nf(v,0);
+ return nf(v,d)+' '+u;
+}
+const axf=(m,v)=>Math.abs(v)>=1000?nf(v,0):nf(v,Math.max(0,Math.min(2,m.dec)));
+const P_=id=>({id,n:PPL[id.slice(2)][0],role:PPL[id.slice(2)][1]});
+const dn=id=>DOM.find(d=>d.id===id);
+const $=id=>document.getElementById(id);
+const f1=v=>v.toFixed(1);
+const bad=g=>g==null||isNaN(g)?0:Math.max(0,-g);
+
+// segment values: structure from the seeded shares, the shock concentrated on the worst segment
+const SF={},CONC=.75,CONCL=.85;
+function sf(m){
+ if(SF[m.id])return SF[m.id];
+ const w=SEG[m.dim][2],r=mul(hash(m.id+m.dim)),s=m.agg==='s';
+ let f=w.map((x,i)=>(1+(s?.3:.08)*(r()-.5))*(i===m.worst?(s?(m.dir>0?.85:1.2):1-m.dir*.03):1));
+ const z=f.reduce((a,x,i)=>a+x*w[i],0);f=f.map(x=>x/z);
+ const lg=LN.map((n,p)=>{const r2=mul(hash(m.id+'L'+p)),g=Array.from({length:n},()=>1+.05*(r2()-.5)),zz=g.reduce((a,b)=>a+b,0)/n;return g.map(x=>x/zz)});
+ return SF[m.id]={w,f,lg};
+}
+function alloc(m,i){
+ const w=SEG[m.dim][2];if(m.worst<0)return m.agg==='s'?w[i]:1;
+ const wc=w[m.worst];return m.agg==='s'?(i===m.worst?CONC:(1-CONC)*w[i]/(1-wc)):(i===m.worst?CONC/wc:(1-CONC)/(1-wc));
+}
+const sBase=(m,i,x)=>{const{w,f}=sf(m);return m.agg==='s'?x*w[i]*f[i]:x*f[i]};
+const segA=(m,i,t)=>{const s=SER[m.id];return sBase(m,i,s.u[t])+(s.a[t]-s.u[t])*alloc(m,i)};
+const segC=(m,i,t)=>cmp==='bud'?sBase(m,i,SER[m.id].b[t]):t>=12?segA(m,i,t-12):null;
+function lalloc(m,p,j){const n=LN[p],s=m.agg==='s';if(p!==CUL[0])return s?1/n:1;return s?(j===CUL[1]?CONCL:(1-CONCL)/(n-1)):(j===CUL[1]?CONCL*n:(1-CONCL)*n/(n-1))}
+function lnA(m,p,j,t){const s=SER[m.id],g=sf(m).lg[p][j],sp=sBase(m,p,s.u[t]),D=segA(m,p,t)-sp;return (m.agg==='s'?sp*g/LN[p]:sp*g)+D*lalloc(m,p,j)}
+function lnC(m,p,j,t){if(cmp!=='bud')return t>=12?lnA(m,p,j,t-12):null;const g=sf(m).lg[p][j],sp=sBase(m,p,SER[m.id].b[t]);return m.agg==='s'?sp*g/LN[p]:sp*g}
+const ea=(e,m,t)=>e.dim==='line'?lnA(m,e.p,e.j,t):segA(m,e.ix,t);
+const ec=(e,m,t)=>e.dim==='line'?lnC(m,e.p,e.j,t):segC(m,e.ix,t);
+// share of the metric's company gap that sits in a segment (sums to the gap)
+function segCon(m,i){const c=segC(m,i,P),C=cv(m,P);if(c==null||C==null)return 0;const d=m.dir*(segA(m,i,P)-c)/(Math.abs(C)||1);return m.agg==='s'?d:d*SEG[m.dim][2][i]}
+function lineCon(m,p,j){const c=lnC(m,p,j,P),C=segC(m,p,P);if(c==null||C==null)return 0;const d=m.dir*(lnA(m,p,j,P)-c)/(Math.abs(C)||1);return m.agg==='s'?d:d/LN[p]}
+
+// nodes
+const NC={};
+function node(k){
+ if(k in NC)return NC[k];
+ let n=null;
+ if(k==='co')return NC[k]=node('c-fnb');
+ if(k==='g')n={k,t:'g',name:GRP.name,short:GRP.short,m:MI.g_ebitda,owner:'p-arief'};
+ else{
+  const p=k.split('-')[0],id=k.slice(p.length+1);
+  if(p==='c'){const c=COS.find(x=>x.id===id);if(c)n={k,t:'c',c,name:c.name,short:c.short,owner:'p-'+c.ceo}}
+  else if(p==='d'){const d=dn(id);if(d)n={k,t:'d',d,name:d.n,short:d.n,owner:d.lead}}
+  else if(p==='m'&&MI[id])n={k,t:'m',m:MI[id],name:MI[id].n,short:MI[id].s,owner:MI[id].owner};
+  else if(p==='p'&&PPL[id])n={k,t:'p',name:PPL[id][0],short:PPL[id][0],role:PPL[id][1],owner:k};
+  else if(p==='i'){const i=INI.find(x=>x.id===id);if(i)n={k,t:'i',i,name:i.n,short:i.n,owner:i.owner}}
+  else if(p==='e')n=ENT[k]||null;
+ }
+ return NC[k]=n;
+}
+const onCount=(ms,t)=>ms.filter(m=>stat(m,t)==='on').length;
+function sr(n){
+ if(n.t==='m'){const m=n.m;return{m,dir:m.dir,a:t=>val(m,t),c:t=>cv(m,t),f:v=>fmt(m,v),ax:v=>axf(m,v)}}
+ if(n.t==='e'){const m=n.m;return{m,dir:m.dir,a:t=>ea(n,m,t),c:t=>ec(n,m,t),f:v=>fmt(m,v),ax:v=>axf(m,v)}}
+ if(n.t==='g'){const m=n.m;return{m,dir:m.dir,a:t=>val(m,t),c:t=>cv(m,t),f:v=>fmt(m,v),ax:v=>axf(m,v)}}
+ if(cnt(n)){const ms=n.t==='c'?M.filter(m=>m.co===n.c.id):M.filter(m=>m.dom===n.d.id);return{dir:1,a:t=>onCount(ms,t),c:null,f:v=>nf(v,0)+' / '+ms.length,ax:v=>nf(v,0),ms,lab:'On track'}}
+ return null;
+}
+function statN(n){
+ const s=sr(n);if(!s)return '';
+ if(n.t==='c'){const r=s.a(P)/s.ms.length;return r>=.8?'on':r>=.6?'w':'off'}
+ if(n.t==='d'){const r=s.a(P)/s.ms.length;return r>=.8?'on':r>=.5?'w':'off'}
+ const c=s.c(P);if(c==null)return 'on';const g=s.dir*(s.a(P)-c)/(Math.abs(c)||1);return g>=-.015?'on':g>=-.05?'w':'off';
+}
+function dparts(n,t=P){
+ const s=sr(n);if(!s||!s.c)return null;const a=s.a(t),c=s.c(t);if(c==null)return null;
+ const d=a-c,g=s.dir*d,cl=Math.abs(d)<1e-9?'':g>0?'ok':'bad',sg=d>=0?'+':'−';
+ return{txt:s.m.unit==='%'?sg+nf(Math.abs(d),1)+' pts':sg+nf(Math.abs(d)/(Math.abs(c)||1)*100,1)+'%',cl};
+}
+const cnt=n=>n.t==='c'||n.t==='d';
+const dl=n=>{const p=dparts(n);return p?`<span class="${p.cl}">${p.txt}</span>`:'<span class="empty">—</span>'};
+const valTxt=n=>{const s=sr(n);return s?s.f(s.a(P)):n.t==='i'?n.i.pg+'% done':''};
+const coOf=n=>n.t==='g'?'grp':n.t==='c'?n.c.id:n.t==='d'?n.d.co:n.t==='m'||n.t==='e'?n.m.co:n.t==='p'?PPL[n.k.slice(2)][2]||'fnb':n.t==='i'?n.i.co:'grp';
+const CN=id=>id==='grp'?GRP:COS.find(c=>c.id===id);
+const hits=id=>new Set(OUT[id].map(e=>MI[e.e].co).concat((XE[id]||[]).map(k=>ENT[k].m.co))).size;
+const kindOf=n=>{const c=CN(coOf(n)).short;return n.t==='g'?'Holding · '+COS.length+' subsidiaries':n.t==='c'?n.c.sector+' subsidiary':n.t==='d'?'Domain · '+c:n.t==='m'?(n.m.dom==='ext'?'External driver · hits '+hits(n.m.id)+(hits(n.m.id)>1?' companies':' company'):c+' · '+dn(n.m.dom).n+' metric'):n.t==='e'?n.kind+' · '+c:n.t==='p'?n.role:'Initiative · '+c};
+
+// causes ranked by contribution to the focus gap (normalised to 100%)
+function causes(k){
+ if(CC[k])return CC[k];
+ const n=node(k);let L=[];
+ const rp=(id,sg=1)=>{const m=MI[id],c=cv(m,P);return c==null?0:Math.max(0,-m.dir*sg*(val(m,P)-c))};
+ if(n.t==='g')L=COS.map(c=>({k:'c-'+c.id,raw:rp(c.eb)}));
+ else if(n.t==='c')L=DOM.filter(d=>d.co===n.c.id).map(d=>({k:'d-'+d.id,raw:M.filter(m=>m.dom===d.id).reduce((s,m)=>s+Math.min(.3,bad(gap(m,P))),0)}));
+ else if(n.t==='d')L=M.filter(m=>m.dom===n.d.id).map(m=>({k:'m-'+m.id,raw:Math.min(.5,bad(gap(m,P)))}));
+ else if(n.t==='m'){
+  const m=n.m;
+  if(m.parts)L=m.parts.map(p=>p[0]==='-'?{k:'m-'+p.slice(1),raw:rp(p.slice(1),-1)}:{k:'m-'+p,raw:rp(p)});else
+  L=IN[m.id].map(e=>({k:'m-'+e.c,w:e.w,raw:e.w*Math.min(1,bad(gap(MI[e.c],P)))}));
+  if(SEG[m.dim]&&(PHYS[m.dim]||!IN[m.id].length))SEG[m.dim][1].forEach((_,i)=>L.push({k:ekey(m.dim,i),raw:2*bad(segCon(m,i))}));
+ }
+ if(n.t==='e'&&XC[k])XC[k].forEach(([id,w])=>L.push({k:'m-'+id,raw:w*Math.min(1,bad(gap(MI[id],P)))}));
+ if(n.t==='e'&&n.dim==='plant')for(let j=0;j<LN[n.ix];j++)L.push({k:lkey(n.ix,j),raw:PLANTM.reduce((s,m)=>s+bad(lineCon(m,n.ix,j)),0)});
+ const tot=L.reduce((s,x)=>s+x.raw,0);L.forEach(x=>x.pct=tot?x.raw/tot*100:0);
+ return CC[k]=L.sort((a,b)=>b.raw-a.raw);
+}
+function effects(k){
+ const n=node(k);
+ if(n.t==='d')return[n.d.co==='grp'?'g':'c-'+n.d.co];
+ if(n.t==='c')return['g',...n.c.ic.map(x=>'c-'+x)];
+ if(n.t==='m')return OUT[n.m.id].slice().sort((a,b)=>b.w-a.w).map(e=>'m-'+e.e).concat(XE[n.m.id]||[],'d-'+n.m.dom);
+ if(n.t==='e'){
+  if(n.dim==='line')return[n.parent].concat(PLANTM.slice().sort((a,b)=>bad(lineCon(b,n.p,n.j))-bad(lineCon(a,n.p,n.j))).map(m=>'m-'+m.id));
+  return M.filter(m=>m.dim===n.dim).sort((a,b)=>bad(segCon(b,n.ix))-bad(segCon(a,n.ix))).map(m=>'m-'+m.id);
+ }
+ if(n.t==='p')return(k==='p-arief'?['g']:[]).concat(COS.filter(c=>'p-'+c.ceo===k).map(c=>'c-'+c.id),DOM.filter(d=>d.lead===k).map(d=>'d-'+d.id),M.filter(m=>m.owner===k).map(m=>'m-'+m.id));
+ if(n.t==='i')return n.i.ms.map(id=>'m-'+id);
+ return [];
+}
+const isRoot=n=>n.t==='p'||(n.t==='e'&&!(XC[n.k]&&causes(n.k).some(c=>c.raw>0)))||(n.t==='m'&&!causes(n.k).some(c=>c.raw>0));
+function iniOf(n){
+ if(n.t==='m')return INI.filter(i=>i.ms.includes(n.m.id));
+ if(n.t==='e'){const x=EINI[n.k];return x?x.map(id=>INI.find(i=>i.id===id)):INI.filter(i=>i.ms.includes(n.m.id))}
+ if(n.t==='d')return INI.filter(i=>i.dom===n.d.id);
+ if(n.t==='p')return INI.filter(i=>i.owner===n.k);
+ if(n.t==='c'||n.t==='g')return INI.filter(i=>i.co===coOf(n));
+ return [];
+}
+// shortest cause path from the company, preferring the biggest causes (for deep links and search)
+function pathTo(k){
+ if(k==='g')return['g'];
+ // follow the biggest cause first (the story), else shortest path
+ for(let x='g',out=['g'],i=0;i<24;i++){const c=causes(x).find(c=>c.raw>0);if(!c||out.includes(c.k))break;out.push(x=c.k);if(x===k)return out}
+ const prev={g:null},q=['g'];
+ while(q.length){const x=q.shift();if(x===k)break;for(const c of causes(x))if(!(c.k in prev)){prev[c.k]=x;q.push(c.k)}}
+ if(!(k in prev)){const n=node(k),c=coOf(n);return c!=='grp'?['g','c-'+c,k]:n.t==='m'?['g','d-'+n.m.dom,k]:['g',k]}
+ const out=[];for(let x=k;x;x=prev[x])out.unshift(x);return out;
+}
+
+// radial — FlowOS Figma 3733:49114 + 3382:46830: two rings (inner = direct, outer = one step further), every link curved
+const R1=245,R2=400,V=580;let CR=128,OP={};
+const GV={on:'#1a6c26',w:'#fdce40',off:'#c30a00','':'#4a4a4a'};
+function drawRadial(fresh){
+ const svg=$('rad'),w=svg.clientWidth||700,sc=w/(2*V),fs=Math.max(17,11/sc),SPAN=140;
+ svg.style.setProperty('--fs',f1(fs));CR=sc<.5?140:128;
+ const n=node(F),cs=causes(F),ef=effects(F),top=cs.length&&cs[0].raw>0?cs[0].k:null;
+ const top2=top?(c=>c.length&&c[0].raw>0?c[0].k:null)(causes(top)):null;
+ const cap=Math.max(4,Math.min(9,Math.floor(SPAN*Math.PI/180*R1/Math.max(58,44/sc))+1));
+ const rad=d=>d*Math.PI/180,pt=(r,d)=>[r*Math.cos(rad(d)),r*Math.sin(rad(d))];
+ const rot=(x,y,d)=>{const c=Math.cos(rad(d)),s=Math.sin(rad(d));return[x*c-y*s,x*s+y*c]};
+ const wrap=(s,m)=>{if(s.length<=m)return[s];let i=s.lastIndexOf(' ',m);if(i<1)i=s.indexOf(' ');if(i<1)return[s];const b=s.slice(i).trim();return[s.slice(0,i),b.length>m+3?b.slice(0,m+2)+'…':b]};
+ const w1=Math.max(9,Math.floor((R2-R1-40)/(.5*fs))),w2=Math.max(8,Math.floor((V-5-R2-20)/(.47*fs)));
+ // sporadic placement: uneven gaps (never below minS) and a shifted group, seeded by focus+key so a view is stable
+ const hs=t=>{let h=2166136261;for(const ch of t)h=Math.imul(h^ch.charCodeAt(0),16777619);return(h>>>0)/4294967296};
+ const place=(ks,c0,sgn,span,maxS,minS)=>{const c=ks.length;if(c<2)return ks.map(k=>c0+sgn*(hs(F+k)-.5)*Math.min(span,50));
+  const S=Math.min(span,(c-1)*maxS),free=Math.max(0,S-(c-1)*minS),w=ks.slice(1).map((k,i)=>.2+hs(F+ks[i]+k)),W=w.reduce((a,b)=>a+b,0);
+  let t=-S/2+(hs(F+ks[0])-.5)*(span-S);return ks.map((k,i)=>{if(i)t+=minS+free*w[i-1]/W;return c0+sgn*t})};
+ const hI=Math.max(58,44/sc),YM=R1*Math.sin(rad(SPAN/2)),minI=hI/R1*180/Math.PI,
+  // half side: sporadic gaps on the vertical axis so horizontal labels never stack on each other
+  // a whole-circle side is split into two halves, each spaced on the vertical axis
+  side=(ks,c0,sp)=>sp>200?(h=>side(ks.slice(0,h),c0,SPAN).concat(side(ks.slice(h),c0?0:180,SPAN)))(Math.ceil(ks.length/2)):place(ks,0,1,2*YM,120,hI).map(y=>{const a=Math.asin(Math.max(-1,Math.min(1,y/R1)))*180/Math.PI;return c0?180-a:a}),minO=Math.max(40,30/sc)/R2*180/Math.PI;
+ // a side with nothing on the other half may use the whole circle
+ const spL=ef.length?SPAN:320,spR=cs.length?SPAN:320,capOf=sp=>sp>200?Math.max(4,Math.min(11,Math.floor(sp*Math.PI/180*R1/Math.max(58,44/sc))+1)):Math.max(3,Math.floor(2*R1*Math.sin(sp*Math.PI/360)/Math.max(58,44/sc))+1);
+ POS={};OP={};let lk='',nd='',ex='',bi=0;
+ // gentle S-curve: controls on the chord at 1/3 and 2/3, nudged sideways in opposite directions (never straight)
+ const curve=(a,b,cls,sw,col)=>{const dx=b[0]-a[0],dy=b[1]-a[1],k=(bi++%2?1:-1)*.09,p=[a[0]+dx/3-dy*k,a[1]+dy/3+dx*k],q=[a[0]+dx*2/3+dy*k,a[1]+dy*2/3-dx*k];
+  lk+=`<path pathLength="1" class="lk${cls}" stroke="${col}" stroke-width="${sw}" d="M${f1(a[0])} ${f1(a[1])}C${f1(p[0])} ${f1(p[1])} ${f1(q[0])} ${f1(q[1])} ${f1(b[0])} ${f1(b[1])}"/>`};
+ const ring=(x,y,r)=>`<circle class="ring" cx="${f1(x)}" cy="${f1(y)}" r="${r}"/>`;
+ const inner=(k,deg,sub,scl,isTop)=>{
+  const t=node(k),st=statN(t),[x,y]=pt(R1,deg);POS[k]=[x,y];
+  const L=Math.cos(rad(deg))<-.05,anc=L?'end':'start',tx=x+(L?-22:22),ls=wrap(t.short,w1),lh=fs*1.05,tot=ls.length+(sub?1:0),y0=y-(tot-1)/2*lh+fs*.34;
+  const lw=Math.max(...ls.map(s=>s.length*.55*fs),sub.length*.45*fs),hh=Math.max(44,tot*lh+12);
+  nd+=`<g class="rn${isTop?' top':''}" data-go="${k}" tabindex="0" role="button" aria-label="${t.name}${sub?', '+sub:''}"><title>${t.name}${sub?' · '+sub:''}</title>
+<rect class="hit" x="${f1(L?x-lw-34:x-16)}" y="${f1(y-hh/2)}" width="${f1(lw+50)}" height="${f1(hh)}"/>${isTop?ring(x,y,19):''}<circle class="n1" cx="${f1(x)}" cy="${f1(y)}" r="11" stroke="${GV[st]}"/>
+<text class="nm" text-anchor="${anc}">${ls.map((s,i)=>`<tspan x="${f1(tx)}" y="${f1(y0+i*lh)}">${s}</tspan>`).join('')}</text>${sub?`<text class="sub ${scl}" x="${f1(tx)}" y="${f1(y0+ls.length*lh)}" text-anchor="${anc}">${sub}</text>`:''}</g>`;
+  return[x,y];
+ };
+ const outer=(k,deg,isTop)=>{
+  const t=node(k),[x,y]=pt(R2,deg);POS[k]=[x,y];
+  const L=Math.cos(rad(deg))<-1e-6,tx=(L?-1:1)*(R2+16),anc=L?'end':'start',ls=wrap(t.short,w2),f=fs*.82,lh=f*1.05,lw=Math.max(...ls.map(s=>s.length*.5*f)),hh=Math.max(44,ls.length*lh+8),via=node(OP[k]).short;
+  nd+=`<g class="rn o${isTop?' top':''}" data-go="${k}" tabindex="0" role="button" aria-label="${t.name}, via ${via}"><title>${t.name} · via ${via}</title>
+<g transform="rotate(${f1(L?deg+180:deg)})"><rect class="hit" x="${f1(L?-R2-24-lw:R2-18)}" y="${f1(-hh/2)}" width="${f1(lw+42)}" height="${f1(hh)}"/>
+<text class="nm2" text-anchor="${anc}">${ls.map((s,i)=>`<tspan x="${f1(tx)}" y="${f1((i-(ls.length-1)/2)*lh+f*.34)}">${s}</tspan>`).join('')}</text></g>${isTop?ring(x,y,15):''}<circle class="n2" cx="${f1(x)}" cy="${f1(y)}" r="7"/></g>`;
+  return[x,y];
+ };
+ // second hop: next(k) of each inner node, nearest parent first; links to every inner node it relates to
+ const hop=(inn,next,c0,excl,sp)=>{
+  const out=[];inn.forEach(k=>next(k).slice(0,2).forEach(o=>{if(!excl.has(o)&&!(o in OP)){OP[o]=k;out.push(o)}}));
+  const L=out.slice(0,10);
+  const A=place(L,c0,c0?-1:1,sp>200?330:150,24,minO);
+  L.forEach((o,i)=>{const p=outer(o,A[i],o===top2);
+   inn.filter(k=>next(k).includes(o)).forEach(k=>{const a=o===top2&&k===top;curve(p,POS[k],a?' top':' o',a?3:1,a?GV[statN(node(o))]:'#6b6b6b')})});
+ };
+ const xco=k=>{const c=coOf(node(k));return c!==coOf(n)&&c!=='grp'?' · '+CN(c).short:''};
+ const pull=d=>{const a=Math.cos(rad(d))<0?180:0;return a+(((d-a)%360+540)%360-180)*.4};
+ const toCore=(k,e,cls,sw,col)=>curve(POS[k],pt(CR+4,e),cls,sw,col);
+ const nxtC=k=>causes(k).map(c=>c.k);
+ if(n.t==='c'||n.t==='g'){
+  const ix=k=>{const t=node(k);return t.t==='d'?t.d.i:t.c.i},stp=360/Math.max(1,cs.length);
+  const ds=cs.slice().sort((a,b)=>ix(a.k)-ix(b.k));
+  const DA=k=>-90+ix(k)*stp+(hs(F+k)-.5)*16;
+  ds.forEach(c=>{const t=node(c.k),deg=DA(c.k),isT=c.k===top;let sub;
+   if(t.t==='d'){const ms=M.filter(m=>m.dom===t.d.id);sub=`${onCount(ms,P)}/${ms.length} on track · ${nf(c.pct,0)}%`}
+   else{const p=dparts(node('m-'+t.c.eb));sub=`EBITDA ${p?p.txt:'—'} · ${nf(c.pct,0)}%`}
+   inner(c.k,deg,sub,'',isT);toCore(c.k,deg,isT?' top':'',isT?3.5:f1(1.2+c.pct*.012),GV[statN(node(c.k))])});
+  ds.forEach(c=>{const deg=DA(c.k);nxtC(c.k).slice(0,2).forEach((o,j)=>{OP[o]=c.k;const p=outer(o,deg+(j?1:-1)*(5+hs(F+o)*10),o===top2),a=o===top2;
+   curve(p,POS[c.k],a?' top':' o',a?3:1,a?GV[statN(node(o))]:'#6b6b6b')})});
+  ex+=`<text class="hlab" x="${10-V}" y="${28-V}">${n.t==='g'?'Subsidiaries · share of the EBITDA gap':'Made up of'}</text>`;
+ }else{
+  const cL=capOf(spL),cR=capOf(spR),L=cs.slice(0,cL),R=ef.slice(0,cR),excl=new Set([F,...L.map(c=>c.k),...R]);
+  const AL=side(L.map(c=>c.k),180,spL),AR=side(R,0,spR);
+  L.forEach((it,i,a)=>{const deg=AL[i],isT=it.k===top;
+   inner(it.k,deg,`${nf(it.pct,0)}% of gap${isT?' · biggest':''}${xco(it.k)}`,'',isT);
+   toCore(it.k,pull(deg),isT?' top':'',isT?3.5:f1(1.2+it.pct*.012),GV[statN(node(it.k))])});
+  R.forEach((k,i,a)=>{const deg=AR[i],p=dparts(node(k));
+   inner(k,deg,(p?p.txt+(xco(k)||' vs '+cname()):valTxt(node(k))+xco(k)),p?p.cl:'',false);toCore(k,pull(deg),' ef',1.2,'#5c5c5c')});
+  hop(L.map(c=>c.k),nxtC,180,excl,spL);
+  hop(R,effects,0,excl,spR);
+  ex+=`<text class="hlab" x="${10-V}" y="${28-V}">Caused by${cs.length?'':': nothing upstream'}</text><text class="hlab" x="${V-10}" y="${28-V}" text-anchor="end">Affects${ef.length?'':': nothing downstream'}</text>`;
+  if(cs.length>cL)ex+=`<text class="more" x="${10-V}" y="${V-12}">+${cs.length-cL} more causes in the panel</text>`;
+  if(ef.length>cR)ex+=`<text class="more" x="${V-10}" y="${V-12}" text-anchor="end">+${ef.length-cR} more in the panel</text>`;
+ }
+ svg.setAttribute('class','');
+ svg.innerHTML=`<defs><linearGradient id="glow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#fff" stop-opacity=".35"/></linearGradient></defs>`+
+  ex+`<g id="stg"><circle class="orb" r="${R2}"/><circle class="orb" r="${R1}"/>`+lk+
+  `<circle class="core" r="${CR}" fill="#010101" stroke="url(#glow)" stroke-width="7"/>`+nd+'</g>';
+ // morph in: ring turns +10° to 0° while growing 0.92 to 1, links draw in once it settles
+ if(fresh&&!RM()){const g=$('stg');svg.classList.add('pre');const t=e=>{g.setAttribute('transform',`rotate(${f1(10*(1-e))}) scale(${(.92+.08*e).toFixed(3)})`);g.style.opacity=e};t(0);
+  tween(520,t,()=>svg.classList.remove('pre'))}
+}
+function drawCenter(){
+ const n=node(F),c=$('ctr'),s=sr(n),p=dparts(n),st=statN(n);
+ const tri=p&&p.cl?`<em class="tri g-${st}">${p.cl==='bad'?'▼':'▲'}</em>`:'';
+ let h=isRoot(n)?'<i>Root cause</i>':'';
+ h+=`<b>${n.name}</b>`;
+ if(cnt(n))h+=`<strong class="g-${st}">${s.f(s.a(P))}</strong><span>metrics on track</span>`;
+ else if(s)h+=`<strong class="g-${st}">${tri}${s.f(s.a(P))}</strong><span>${n.t==='e'||n.t==='g'?n.m.s+' · ':''}${p?`<em class="${p.cl}">${p.cl==='bad'?'▼ ':p.cl==='ok'?'▲ ':''}${p.txt}</em> vs ${cname()}`:''}</span>`;
+ else h+=`<span>${n.t==='p'?n.role:n.i.pg+'% done'}</span>`;
+ c.innerHTML=h;c.style.opacity='';
+}
+function drawTrail(){
+ const tr=trail;
+ $('trail').innerHTML=(tr.length>1?`<button class="back" data-go="${tr[tr.length-2]}" aria-label="Back one step">← Back</button>`:'')+
+  tr.map((k,i)=>i<tr.length-1?`<button data-go="${k}">${node(k).short}</button><span aria-hidden="true">›</span>`:`<span class="cur" aria-current="step">${node(k).short}</span>`)
+   // long trails: keep the start and the last four steps, the middle opens on click
+   .filter((_,i)=>tfull||tr.length<=7||i<2||i>=tr.length-4).map((h,i,a)=>!tfull&&tr.length>7&&i===2?`<button class="more-t" aria-label="Show ${tr.length-6} hidden steps" title="${tr.slice(2,-4).map(k=>node(k).short).join(' › ')}">…</button><span aria-hidden="true">›</span>`+h:h).join('');
+}
+const RM=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+function tween(ms,f,done){const t0=performance.now(),s=n=>{const t=Math.min(1,(n-t0)/ms);f(ease(t));if(t<1)requestAnimationFrame(s);else if(done)done()};requestAnimationFrame(s)}
+function fly(k,g){
+ const p=POS[k];
+ if(!p||RM()){go(k);return}
+ if(busy)return;busy=true;
+ const svg=$('rad'),st=$('stg');svg.classList.add('mv');g.classList.add('tgt');svg.appendChild(g);
+ $('ctr').style.opacity=0;
+ // quadratic arc: control point pushed sideways from the chord midpoint
+ const c=[p[0]/2+p[1]*.35,p[1]/2-p[0]*.35];
+ tween(380,e=>{const u=1-e,x=u*u*p[0]+2*u*e*c[0],y=u*u*p[1]+2*u*e*c[1];
+  g.setAttribute('transform',`translate(${f1(x-p[0])} ${f1(y-p[1])})`);
+  st.setAttribute('transform',`scale(${(1-.08*e).toFixed(3)})`);st.style.opacity=1-e},()=>{busy=false;go(k)});
+}
+
+// panel parts
+const btn=(k,txt,cl='lnk')=>`<button class="${cl}" data-go="${k}">${txt}</button>`;
+function spark(s){
+ if(!s)return '<span></span>';
+ const v=[];for(let t=Math.max(0,P-11);t<=P;t++)v.push(s.a(t));
+ const lo=Math.min(...v),hi=Math.max(...v),r=hi-lo||1;
+ return `<svg width="84" height="26" viewBox="0 0 84 26" aria-hidden="true"><polyline fill="none" stroke="#f58020" stroke-width="1.6" points="${v.map((x,i)=>f1(i*84/(v.length-1))+','+f1(23-(x-lo)/r*20)).join(' ')}"/></svg>`;
+}
+const rows=ks=>ks.length?`<div class="rows">${ks.map(k=>{const n=node(k),st=statN(n);return `<button class="row" data-go="${k}"><span class="n">${n.name}<small>${kindOf(n)}</small></span>${spark(sr(n))}<span class="v">${valTxt(n)}</span><span class="c">${cnt(n)?'on track':dl(n)}</span><i class="dot d-${st}" title="${SN[st]||''}"></i></button>`}).join('')}</div>`:'<p class="empty">None in the model.</p>';
+const inits=list=>list.length?list.map(i=>`<button class="init" data-go="i-${i.id}"><span>${i.n}</span><span class="st ${i.st==='On plan'?'ok':i.st==='Late'?'bad':'warn'}">${i.st}</span><small>${P_(i.owner).n} · due ${i.due}</small><span class="prog" title="${i.pg}% done"><b style="width:${i.pg}%"></b></span></button>`).join(''):'<p class="empty">No initiative covers this yet.</p>';
+function causeRows(k){
+ const cs=causes(k);if(!cs.length)return '<p class="empty">No upstream cause in the model.</p>';
+ return `<div class="bars">${cs.map((c,i)=>{const n=node(c.k);return `<button class="bar cb${i===0&&c.raw>0?' top':''}" data-go="${c.k}"><span class="n">${n.name}<small>${i===0&&c.raw>0?'Suggested next · ':''}${kindOf(n)}</small></span><i><b style="width:${f1(c.pct)}%"></b></i><span class="v">${nf(c.pct,0)}%</span><span class="c">${cnt(n)?valTxt(n):dl(n)}</span></button>`}).join('')}</div>`;
+}
+const chartBox=(id,title)=>`<h2>${title}</h2><div class="read" id="${id}o"></div><svg class="chart" id="${id}"></svg>`;
+let jobs=[];
+function trend(id,s){
+ const el=$(id);if(!el)return;
+ const W=el.clientWidth||520,H=230,L=58,R=76,T=12,B=26;
+ const ts=[];for(let t=Math.max(0,P-23);t<=P;t++)ts.push(t);
+ const av=ts.map(t=>s.a(t)),C=ts.map(t=>s.c?s.c(t):null);
+ const all=av.concat(C.filter(v=>v!=null));let lo=Math.min(...all),hi=Math.max(...all);const pad=(hi-lo)*.12||Math.abs(hi)*.05||1;lo-=pad;hi+=pad;
+ const n=ts.length-1,x=i=>L+i*(W-L-R)/n,y=v=>T+(hi-v)*(H-T-B)/(hi-lo);
+ let g='';
+ for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4,yy=f1(y(v));g+=`<line class="grid" x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}"/><text class="ax" x="${L-8}" y="${+yy+4}" text-anchor="end">${s.ax(v)}</text>`}
+ ts.forEach((t,i)=>{if(t%3===0)g+=`<text class="ax" x="${f1(x(i))}" y="${H-6}" text-anchor="middle">${MON[t%12]} ${String(24+Math.floor(t/12))}</text>`});
+ const pth=arr=>{let p='',pen=false;arr.forEach((v,i)=>{if(v==null){pen=false;return}p+=(pen?'L':'M')+f1(x(i))+' '+f1(y(v));pen=true});return p};
+ g+=`<path class="lc" d="${pth(C)}"/><path class="la" d="${pth(av)}"/>`;
+ const ya=y(av[n]),yc=C[n]!=null?y(C[n]):null;let la=ya,lc=yc;
+ if(yc!=null&&Math.abs(ya-yc)<16){if(ya<yc){la=ya-8;lc=yc+8}else{la=ya+8;lc=yc-8}}
+ g+=`<circle class="da" cx="${f1(x(n))}" cy="${f1(ya)}" r="4"/><text class="lab a" x="${f1(x(n)+8)}" y="${f1(la+4)}">${s.lab||'Actual'}</text>`;
+ if(yc!=null)g+=`<text class="lab" x="${f1(x(n)+8)}" y="${f1(lc+4)}">${cmp==='bud'?'Budget':'Last year'}</text>`;
+ g+=`<line class="hv" y1="${T}" y2="${H-B}" x1="-99" x2="-99"/>`;
+ el.setAttribute('viewBox',`0 0 ${W} ${H}`);el.setAttribute('height',H);el.innerHTML=g;
+ const rd=$(id+'o'),hv=el.querySelector('.hv');
+ const show=i=>{rd.innerHTML=`${ml(ts[i])} · ${s.c?'actual':'on track'} <b>${s.f(av[i])}</b>${s.c?` · ${cname()} ${s.f(C[i])}`:''}`};
+ show(n);
+ el.onpointermove=e=>{const bx=el.getBoundingClientRect(),i=Math.max(0,Math.min(n,Math.round((e.clientX-bx.left-L)/((W-L-R)/n))));hv.setAttribute('x1',x(i));hv.setAttribute('x2',x(i));show(i)};
+ el.onpointerleave=()=>{hv.setAttribute('x1',-99);hv.setAttribute('x2',-99);show(n)};
+}
+function vari(id,s){
+ const el=$(id);if(!el)return;
+ const W=el.clientWidth||520,H=150,L=50,R=8,T=14,B=22;
+ const ts=[];for(let t=Math.max(0,P-11);t<=P;t++)ts.push(t);
+ const v=s.c?ts.map(t=>{const c=s.c(t);return c==null?null:s.dir*(s.a(t)-c)/(Math.abs(c)||1)*100}):ts.map(t=>-s.ms.filter(m=>stat(m,t)==='off').length);
+ const lab=x=>s.c?nf(x,1)+'%':nf(x,0);
+ const neg=!s.c,mx=Math.max(1,...v.filter(x=>x!=null).map(Math.abs)),bw=(W-L-R)/ts.length,hh=neg?H-T-B:(H-T-B)/2,z=neg?T:T+hh;
+ let g=`<line class="grid" x1="${L}" x2="${W-R}" y1="${z}" y2="${z}"/>${neg?`<text class="ax" x="${L-8}" y="${T+4}" text-anchor="end">0</text>`:`<text class="ax" x="${L-8}" y="${T+4}" text-anchor="end">+${lab(mx)}</text>`}<text class="ax" x="${L-8}" y="${H-B}" text-anchor="end">−${lab(mx)}</text>`;
+ ts.forEach((t,i)=>{
+  const cx=L+i*bw;
+  g+=`<text class="ax" x="${f1(cx+bw/2)}" y="${H-5}" text-anchor="middle">${MON[t%12][0]}</text>`;
+  if(v[i]==null)return;
+  const h=Math.max(1,Math.abs(v[i])/mx*hh);
+  g+=`<rect class="vb ${v[i]>=0?'ok':'bad'}" x="${f1(cx+bw*.18)}" width="${f1(bw*.64)}" y="${f1(v[i]>=0?z-h:z)}" height="${f1(h)}"><title>${ml(t)}: ${s.c?`${v[i]>=0?'+':'−'}${nf(Math.abs(v[i]),1)}% ${v[i]>=0?'better':'worse'} than ${cname()}`:`${-v[i]} metrics off track`}</title></rect>`;
+ });
+ el.setAttribute('viewBox',`0 0 ${W} ${H}`);el.setAttribute('height',H);el.innerHTML=g;
+ $(id+'o').textContent=s.c?`Green = better than ${cname()}, red = worse, as % of ${cname()}`:`Metrics off track against ${cname()}, each month`;
+}
+function brk(n){
+ let m,items,title;
+ if(n.t==='m'&&SEG[n.m.dim]){m=n.m;items=SEG[m.dim][1].map((nm,i)=>({k:ekey(m.dim,i),nm,a:segA(m,i,P),c:segC(m,i,P)}));title=`By ${SEG[m.dim][0].toLowerCase()}`}
+ else if(n.t==='e'&&n.dim==='plant'){m=n.m;items=Array.from({length:LN[n.ix]},(_,j)=>({k:lkey(n.ix,j),nm:'Line '+(j+1),a:lnA(m,n.ix,j,P),c:lnC(m,n.ix,j,P)}));title=`${m.n} by production line`}
+ else if(n.t==='e'&&n.dim==='line'){m=n.m;items=Array.from({length:LN[n.p]},(_,j)=>({k:lkey(n.p,j),nm:'Line '+(j+1),a:lnA(m,n.p,j,P),c:lnC(m,n.p,j,P)}));title=`${m.n}, all ${SEG.plant[1][n.p]} lines`}
+ else if(n.t==='e'){m=n.m;items=SEG[n.dim][1].map((nm,i)=>({k:ekey(n.dim,i),nm,a:segA(m,i,P),c:segC(m,i,P)}));title=`${m.n} by ${SEG[n.dim][0].toLowerCase()}`}
+ else return '';
+ const mx=Math.max(...items.map(o=>o.a));
+ return `<h2>${title}, ${ml(P)}</h2><div class="bars">${items.sort((a,b)=>b.a-a.a).map(o=>{
+  let c='<span class="c empty">—</span>';
+  if(o.c!=null){const d=o.a-o.c,g=m.dir*d;c=`<span class="c ${Math.abs(d/(o.c||1))<.005?'':g>0?'ok':'bad'}">${m.unit==='%'?(d>=0?'+':'−')+nf(Math.abs(d),1)+' pts':(d>=0?'+':'−')+nf(Math.abs(d)/(Math.abs(o.c)||1)*100,1)+'%'}</span>`}
+  return `<button class="bar${o.k===n.k?' cur':''}" data-go="${o.k}"><span class="n">${o.nm}</span><i><b style="width:${f1(o.a/mx*100)}%"></b></i><span class="v">${fmt(m,o.a)}</span>${c}</button>`;
+ }).join('')}</div><p class="read">Right column: gap to ${cname()}.</p>`;
+}
+const vt=n=>{
+ const s=sr(n),p=dparts(n);
+ if(cnt(n))return ` (${s.f(s.a(P))} on track)`;
+ if(n.t==='e'||n.t==='g')return ` (${n.m.s} ${s.f(s.a(P))}${p?', '+p.txt+' vs '+cname():''})`;
+ return p?` (${p.txt} vs ${cname()})`:'';
+};
+function story(){
+ const tr=trail,f=node(F);let out=`<b>${f.name}</b>${vt(f)}`;
+ for(let i=tr.length-1;i>0;i--){
+  const pa=tr[i-1],c=causes(pa).find(x=>x.k===tr[i]),pn=node(pa);
+  out+=(i===tr.length-1?' ':', which ')+(c?`explains ${nf(c.pct,0)}% of the gap in `:'is linked to ')+btn(pa,pn.name)+vt(pn);
+ }
+ return out+'.';
+}
+function rootBox(n){
+ const o=n.owner&&PPL[n.owner.slice(2)],cs=causes(n.k).filter(c=>c.raw>0);
+ const why=n.t==='m'&&n.m.dom==='ext'?`An external driver outside the group's control; it hits ${hits(n.m.id)} companies. The answer is hedging and mitigation, not a fix.`:n.t==='m'?'Nothing upstream of it is off track, so the problem starts here.':n.t==='p'?'A person is the end of the trail: talk to them.':`A ${n.kind.toLowerCase()} is a physical source, so the trail ends here.`;
+ return `<section class="rc" aria-label="Root cause found"><p class="rk">Root cause found</p><h3>${n.name}</h3><p class="story">${story()}</p>
+ ${cs.length&&n.t==='e'?`<p class="def">Narrow it down: ${btn(cs[0].k,node(cs[0].k).name)} explains ${nf(cs[0].pct,0)}% of this ${n.kind.toLowerCase()}'s gap.</p>`:`<p class="def">${why}</p>`}
+ <div class="meta" style="margin-top:10px"><span>Owner ${o?btn(n.owner,o[0])+' · '+o[1]:'—'}</span></div>
+ <h2>Linked initiatives</h2>${inits(iniOf(n))}</section>`;
+}
+function defOf(n){
+ if(n.t==='m')return `<p class="def">${n.m.def} <br><em>${n.m.formula}</em> · ${n.m.dir>0?'higher':'lower'} is better.</p>`;
+ if(n.t==='e')return `<p class="def">${n.kind}${n.dim==='line'?' at '+btn(n.parent,node(n.parent).name):''}. Headline value is <em>${n.m.n}</em> here; it feeds ${effects(n.k).length} items on the right.</p>`;
+ if(n.t==='g')return `<p class="def">${GRP.what}. Led by ${btn('p-arief',PPL.arief[0])}. Headline is <em>consolidated EBITDA</em>; the ring shows each subsidiary's share of its gap to ${cname()}. Shocks from mid-2026 (drought, rupiah, diesel, truck payload rules, rate rise) cross company lines, so a symptom in one company can start in another.</p>`;
+ if(n.t==='c')return `<p class="def">${n.c.what}. Led by ${btn(n.owner,P_(n.owner).n)}. Part of ${btn('g',GRP.short)}${n.c.ic.length?'; sells to '+n.c.ic.map(x=>btn('c-'+x,CN(x).short)).join(', '):''}. Pick the domain with the biggest share of the gap to start tracing.</p>`;
+ if(n.t==='d')return `<p class="def">Lead ${btn(n.owner,P_(n.owner).n)}. Its six metrics are on the left, ranked by their share of the domain's gap.</p>`;
+ if(n.t==='i')return `<div class="big"><strong>${n.i.pg}%</strong><span>done · due ${n.i.due}</span><span class="pill ${n.i.st==='On plan'?'ok':n.i.st==='Late'?'bad':'warn'}">${n.i.st}</span></div><div class="prog" style="height:10px"><b style="width:${n.i.pg}%"></b></div>`;
+ return '';
+}
+function vFocus(n){
+ const s=sr(n),st=statN(n),root=isRoot(n);
+ let h=root?rootBox(n):'';
+ h+=`<h1>${n.name}</h1><div class="meta"><span>${kindOf(n)}</span>${n.owner&&n.t!=='p'?`<span>Owner ${btn(n.owner,P_(n.owner).n)}</span>`:''}${n.t==='m'?`<span>Source: ${n.m.src}</span>`:''}</div>`;
+ if(s)h+=`<div class="big"><strong>${s.f(s.a(P))}</strong>${s.c?`<span>${dl(n)} vs ${cname()} (${s.f(s.c(P))})</span>`:'<span>metrics on track</span>'}${st?`<span class="pill ${SC[st]}">${SN[st]}</span>`:''}</div>`;
+ h+=defOf(n);
+ if(s){jobs.push(()=>trend('ct',s),()=>vari('cv',s));h+=chartBox('ct',`${n.t==='e'?n.m.n+' at '+n.name:n.t==='g'?n.m.n:cnt(n)?'Metrics on track':'Last 24 months'}, to ${ml(P)}`)+chartBox('cv',s.c?`Monthly gap to ${cname()}`:'Metrics off track')}
+ h+=brk(n);
+ if(n.t!=='p'&&n.t!=='i')h+=`<h2>${n.t==='g'?'Subsidiaries · share of the EBITDA gap':'Caused by · share of the gap'}</h2>${causeRows(n.k)}`;
+ if(n.t==='g'){const gm=d=>rows(M.filter(m=>m.dom===d).map(m=>'m-'+m.id));h+=`<h2>Shared external drivers · hit several companies at once</h2>${gm('ext')}<h2>Group performance</h2>${gm('g_fin')}<h2>Capital & returns</h2>${gm('g_cap')}<h2>Group ESG & safety</h2>${gm('g_esg')}`}
+ h+=`<h2>Affects</h2>${rows(effects(n.k))}`;
+ if(!root)h+=`<h2>Initiatives</h2>${inits(iniOf(n))}`;
+ return h;
+}
+function render(){
+ CC={};jobs=[];
+ const n=node(F);
+ $('panel').innerHTML=vFocus(n)+`<p class="note">Sample data: a fictional holding and six subsidiaries, invented and internally consistent. ${M.length} metrics, ${Object.keys(ENT).length} sites and segments, ${Object.keys(PPL).length} people, ${INI.length} initiatives. Months Jan 2024 to Nov 2026.</p>`;
+ const c=coOf(n);$('coName').textContent=c==='grp'?GRP.name:GRP.short+' · '+CN(c).name;
+ drawTrail();drawRadial(F!==prevF);drawCenter();prevF=F;
+ jobs.forEach(f=>f());
+}
+
+// routing: #name, trail = focus history
+function route(k){
+ if(!node(k))k='g';
+ k=node(k).k;CC={};
+ const i=trail.indexOf(k),cur=trail[trail.length-1];
+ if(i>=0)trail=trail.slice(0,i+1);
+ else if(causes(cur).some(c=>c.k===k)||effects(cur).includes(k))trail.push(k);
+ else if(OP[k]&&(causes(cur).some(c=>c.k===OP[k])||effects(cur).includes(OP[k])))trail.push(OP[k],k);
+ else trail=pathTo(k);
+ F=k;render();
+}
+function go(k){if(!node(k))k='g';k=node(k).k;const h=k==='g'?'':k;if(location.hash.slice(1)===h)route(k);else location.hash=h}
+addEventListener('hashchange',()=>route(decodeURIComponent(location.hash.slice(1))||'g'));
+
+// controls
+const per=$('per');
+per.innerHTML=[...Array(N).keys()].slice(12).reverse().map(t=>`<option value="${t}">${ml(t)}</option>`).join('');
+per.value=P;
+per.addEventListener('change',()=>{P=+per.value;render()});
+const cmpEl=$('cmp');
+cmpEl.addEventListener('change',()=>{cmp=cmpEl.value;render()});
+const IDX=[[GRP.name,'g'],...COS.map(c=>[c.name,'c-'+c.id]),...[...DOM.map(d=>'d-'+d.id),...M.map(m=>'m-'+m.id),...Object.keys(ENT),...Object.keys(PPL).map(k=>'p-'+k),...INI.map(i=>'i-'+i.id)].map(k=>{const n=node(k),c=coOf(n);return[n.t==='p'||c==='grp'?n.name:n.name+' · '+CN(c).short,k]})];
+$('all').innerHTML=IDX.map(x=>`<option value="${x[0]}">`).join('');
+const q=$('q');
+const find=()=>{const v=q.value.trim().toLowerCase();if(!v)return;const hit=IDX.find(x=>x[0].toLowerCase()===v)||IDX.find(x=>x[0].toLowerCase().includes(v));if(hit){go(hit[1]);q.value='';q.blur()}};
+q.addEventListener('change',find);
+q.addEventListener('keydown',e=>{if(e.key==='Enter')find()});
+document.addEventListener('click',e=>{
+ if(e.target.closest('.more-t')){tfull=true;drawTrail();return}
+ const g=e.target.closest('[data-go]');if(!g)return;tfull=false;
+ if(g.classList.contains('rn'))fly(g.dataset.go,g);else go(g.dataset.go);
+ if(g.closest('.panel')){$('panel').scrollTop=0;if(matchMedia('(max-width:900px)').matches)scrollTo({top:0})}
+});
+document.addEventListener('keydown',e=>{
+ const g=e.target.closest&&e.target.closest('g.rn');
+ if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();fly(g.dataset.go,g);return}
+ if(e.key==='Escape'&&e.target!==q&&trail.length>1)go(trail[trail.length-2]);
+});
+let rq=0;const ro=new ResizeObserver(()=>{cancelAnimationFrame(rq);rq=requestAnimationFrame(()=>{drawRadial(false);jobs.forEach(f=>f())})});
+ro.observe($('panel'));ro.observe(document.querySelector('.wrap'));
+{const k=decodeURIComponent(location.hash.slice(1));F=node(k)?node(k).k:'g';trail=pathTo(F);render()}
+}
+</script>
+</body>
+</html>
