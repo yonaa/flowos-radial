@@ -2,7 +2,9 @@
 
 Root-cause drill-down for a holding group, drawn as a two-ring radial map. The focus sits in the centre, its direct links on the inner ring and one step further on the outer ring. Click any node to move it to the centre and follow a problem back to its cause. Time Blocking style, dark and light.
 
-Live: https://yonaa.github.io/flowos-radial/
+Introduction: https://yonaa.github.io/flowos-radial/
+
+Demo: https://yonaa.github.io/flowos-radial/demo/
 
 Three tabs sit beside the map:
 
@@ -16,7 +18,7 @@ Three tabs sit beside the map:
 
 ## Run
 
-Open `index.html` in a browser. It is a single self-contained file (vanilla JS, SVG, embedded Libre Franklin).
+Open `demo/index.html` in a browser (`index.html` is the introduction). It is a single self-contained file (vanilla JS, SVG, embedded Libre Franklin).
 
 ## Links to try
 
@@ -27,7 +29,7 @@ Open `index.html` in a browser. It is a single self-contained file (vanilla JS, 
 | `#m-oee` | A metric with its causes and effects |
 | `#e-mill-sid` | A root cause in another company |
 
-claude.ai artifact: slug e8cc8b08-f198-4190-ad92-5a7897f1bb0a. Republish `index.html` there after every push.
+claude.ai artifact: slug e8cc8b08-f198-4190-ad92-5a7897f1bb0a. Republish `demo/index.html` there after every push.
 
 ## Spacing
 
