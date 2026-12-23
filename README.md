@@ -10,6 +10,8 @@ Three tabs sit beside the map:
 - **Strategy**: a chain of up to six cards. Drag a card to close part of its gap, or a connector to change how much of that fix reaches the next step. It is a simple straight-line estimate, not a forecast.
 - **Summary**: a short written brief with one bar chart, the biggest causes and the fixes under way.
 
+**View as** shows how access rules change the page for four roles: holding team, company director, finance head and company staff. Restricted items show a lock, a name and a status; confidential ones are not named; shares become Large, Medium or Small when a cause in the list is restricted. It only changes the display: every sample number is still in the page source, so do not reuse it as security. Which data counts as restricted is an example.
+
 **Demo data.** PT Sagara Group Tbk, its six subsidiaries, the people and every number are fictional. Real organisations (for example Bank Indonesia, Pertamina, ICIS, Salesforce) appear only as example data-source labels; the figures next to them are invented, not theirs.
 
 ## Run
