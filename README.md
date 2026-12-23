@@ -28,3 +28,7 @@ Open `index.html` in a browser. It is a single self-contained file (vanilla JS, 
 | `#e-mill-sid` | A root cause in another company |
 
 claude.ai artifact: slug e8cc8b08-f198-4190-ad92-5a7897f1bb0a. Republish `index.html` there after every push.
+
+## Spacing
+
+Comfort or Compact, in the lines button beside the theme switch. Compact is the default with a mouse on a wide window; touch screens start on Comfort and phones always use it.
