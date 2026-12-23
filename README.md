@@ -4,6 +4,12 @@ Root-cause drill-down for a holding group, drawn as a two-ring radial map. The f
 
 Live: https://yonaa.github.io/flowos-radial/
 
+Three tabs sit beside the map:
+
+- **Metric**: trend, gap and cause charts for the item in the centre.
+- **Strategy**: a chain of up to six cards. Drag a card to close part of its gap, or a connector to change how much of that fix reaches the next step. It is a simple straight-line estimate, not a forecast.
+- **Summary**: a short written brief with one bar chart, the biggest causes and the fixes under way.
+
 **Demo data.** PT Sagara Group Tbk, its six subsidiaries, the people and every number are fictional. Real organisations (for example Bank Indonesia, Pertamina, ICIS, Salesforce) appear only as example data-source labels; the figures next to them are invented, not theirs.
 
 ## Run
