@@ -38,3 +38,5 @@ Comfort or Compact, in the lines button beside the theme switch. Compact is the 
 **No data:** a metric without a comparison for the month is grey ("No data"), never green, and does not count in a company's or domain's score.
 
 **Phones** (up to 520 px wide) show one ring with larger labels. The next step opens on tap; full names are in the panel below.
+
+Motion: the light pulse and rolling number, and the stretchy plan sliders follow ideas from [React Bits](https://reactbits.dev) (David Haz, MIT + Commons Clause), rewritten without React. They stay off when the device asks for reduced motion.
