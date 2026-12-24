@@ -34,3 +34,7 @@ claude.ai artifact: slug e8cc8b08-f198-4190-ad92-5a7897f1bb0a. Republish `demo/i
 ## Spacing
 
 Comfort or Compact, in the lines button beside the theme switch. Compact is the default with a mouse on a wide window; touch screens start on Comfort and phones always use it.
+
+**No data:** a metric without a comparison for the month is grey ("No data"), never green, and does not count in a company's or domain's score.
+
+**Phones** (up to 520 px wide) show one ring with larger labels. The next step opens on tap; full names are in the panel below.

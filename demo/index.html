@@ -59,7 +59,7 @@ main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(380px,1fr);min-he
 .legend b{color:var(--strong)}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
 .ok{color:var(--up)}.bad{color:var(--danger)}.warn{color:var(--warn)}
-.d-on{background:var(--up)}.d-w{background:var(--warn)}.d-off{background:var(--danger)}
+.d-on{background:var(--up)}.d-w{background:var(--warn)}.d-off{background:var(--danger)}.d-nd{background:var(--muted)}
 .panel{overflow:auto;padding:15px 25px 40px;display:flex;flex-direction:column;gap:15px}
 .card,.rc{flex:none;background:var(--surface);border-radius:15px;padding:20px}
 h1{font-size:clamp(26px,2.4vw,32px);line-height:1.1;margin:0 0 6px;font-weight:800;color:var(--strong)}
@@ -153,7 +153,7 @@ h2{font-size:16px;font-weight:700;margin:0 0 10px;color:var(--strong)}
  .pop{left:0;right:auto}
  #q{flex:1 1 150px;min-width:150px;width:auto}
 }
-@media(max-width:520px){.dd small{display:none}.card,.rc{padding:15px}.row{grid-template-columns:minmax(0,1fr) 96px 64px 12px}.row svg{display:none}.bar{grid-template-columns:90px minmax(0,1fr) 84px}.bar .c{display:none}.cb{grid-template-columns:minmax(0,1.3fr) minmax(40px,1fr) 46px}}
+@media(max-width:520px){.legend .wide{display:none}.ph .sub,.ph .hlab,.ph .more{font-size:calc(var(--fs)*.9px)}.dd small{display:none}.card,.rc{padding:15px}.row{grid-template-columns:minmax(0,1fr) 96px 64px 12px}.row svg{display:none}.bar{grid-template-columns:90px minmax(0,1fr) 84px}.bar .c{display:none}.cb{grid-template-columns:minmax(0,1.3fr) minmax(40px,1fr) 46px}}
 /* tabs: Metric, Strategy, Summary */
 .side{display:flex;flex-direction:column;min-height:0}
 .tabs,.seg{display:flex;gap:5px;padding:5px;background:var(--surface);border-radius:15px}
@@ -240,7 +240,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
  <section class="map" aria-label="Root-cause map">
   <nav class="trail" id="trail" aria-label="Focus trail"></nav>
   <div class="wrap"><div class="sq"><svg id="rad" viewBox="-580 -580 1160 1160" role="img" aria-label="Focus with its causes on the left and effects on the right"></svg><div class="ctr" id="ctr"></div></div></div>
-  <div class="legend"><span><i class="dot d-on"></i>On track</span><span><i class="dot d-w"></i>Watch</span><span><i class="dot d-off"></i>Off track</span><span><b>Thick line, ringed dot</b> = biggest cause, click it next</span><span>Inner ring = direct, outer ring = one step further</span><span>Esc = back</span></div>
+  <div class="legend"><span><i class="dot d-on"></i>On track</span><span><i class="dot d-w"></i>Watch</span><span><i class="dot d-off"></i>Off track</span><span><i class="dot d-nd"></i>No data</span><span><b>Thick line, ringed dot</b> = biggest cause, click it next</span><span class="wide">Inner ring = direct, outer ring = one step further</span><span class="wide">Esc = back</span></div>
  </section>
  <div class="side">
   <div class="tabs" role="tablist" aria-label="Panel view"><button type="button" role="tab" id="tab-m" data-tab="m" aria-controls="panel" aria-selected="true">Metric</button><button type="button" role="tab" id="tab-s" data-tab="s" aria-controls="panel" aria-selected="false" tabindex="-1">Strategy</button><button type="button" role="tab" id="tab-y" data-tab="y" aria-controls="panel" aria-selected="false" tabindex="-1">Summary</button></div>
@@ -660,8 +660,9 @@ const val=(m,t)=>SER[m.id].a[t];
 const cv=(m,t)=>cmp==='bud'?SER[m.id].b[t]:(t>=12?SER[m.id].a[t-12]:null);
 const cname=()=>cmp==='bud'?'budget':'last year';
 const gap=(m,t)=>{const c=cv(m,t);return c==null?null:m.dir*(val(m,t)-c)/(Math.abs(c)||1)};
-const stat=(m,t=P)=>{const g=gap(m,t);return g==null?'on':g>=-.015?'on':g>=-.05?'w':'off'};
-const SN={on:'On track',w:'Watch',off:'Off track'},SC={on:'ok',w:'warn',off:'bad'},SV={on:'var(--up)',w:'var(--warn)',off:'var(--danger)','':'var(--muted)'};
+const stat=(m,t=P)=>{const g=gap(m,t);return g==null||isNaN(g)?'nd':g>=-.015?'on':g>=-.05?'w':'off'};
+const isOff=m=>/^(w|off)$/.test(stat(m));
+const SN={on:'On track',w:'Watch',off:'Off track',nd:'No data'},SC={on:'ok',w:'warn',off:'bad',nd:'nd'},SV={nd:'var(--muted)',on:'var(--up)',w:'var(--warn)',off:'var(--danger)','':'var(--muted)'};
 const nf=(v,d)=>v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 function fmt(m,v){
  if(v==null||isNaN(v))return '—';
@@ -730,6 +731,8 @@ function node(k){
  return NC[k]=n;
 }
 const onCount=(ms,t)=>ms.filter(m=>stat(m,t)==='on').length;
+// scores count only the metrics that can be compared
+const known=(ms,t=P)=>ms.filter(m=>stat(m,t)!=='nd').length;
 function sr(n){
  if(n.t==='m'){const m=n.m;return{m,dir:m.dir,a:t=>val(m,t),c:t=>cv(m,t),f:v=>fmt(m,v),ax:v=>axf(m,v)}}
  if(n.t==='e'){const m=n.m;return{m,dir:m.dir,a:t=>ea(n,m,t),c:t=>ec(n,m,t),f:v=>fmt(m,v),ax:v=>axf(m,v)}}
@@ -739,9 +742,10 @@ function sr(n){
 }
 function statN(n){
  const s=sr(n);if(!s)return '';
- if(n.t==='c'){const r=s.a(P)/s.ms.length;return r>=.8?'on':r>=.6?'w':'off'}
- if(n.t==='d'){const r=s.a(P)/s.ms.length;return r>=.8?'on':r>=.5?'w':'off'}
- const c=s.c(P);if(c==null)return 'on';const g=s.dir*(s.a(P)-c)/(Math.abs(c)||1);return g>=-.015?'on':g>=-.05?'w':'off';
+ if(cnt(n)&&!known(s.ms))return 'nd';
+ if(n.t==='c'){const r=s.a(P)/known(s.ms);return r>=.8?'on':r>=.6?'w':'off'}
+ if(n.t==='d'){const r=s.a(P)/known(s.ms);return r>=.8?'on':r>=.5?'w':'off'}
+ const c=s.c(P);if(c==null)return 'nd';const g=s.dir*(s.a(P)-c)/(Math.abs(c)||1);return g>=-.015?'on':g>=-.05?'w':'off';
 }
 function dparts(n,t=P){
  if(acc(n.k)<2)return null;
@@ -840,18 +844,22 @@ function pathTo(k){
 }
 
 // radial — FlowOS Figma 3733:49114 + 3382:46830: two rings (inner = direct, outer = one step further), every link curved
-const R1=245,R2=400,V=580;let CR=128,OP={};
-const GV={on:'var(--up)',w:'var(--warn)',off:'var(--danger)','':'var(--link)'};
+const R2=400,V=580;let R1=245;let CR=128,OP={};
+const GV={nd:'var(--muted)',on:'var(--up)',w:'var(--warn)',off:'var(--danger)','':'var(--link)'};
 function drawRadial(fresh){
- const svg=$('rad'),w=svg.clientWidth||700,sc=w/(2*V),fs=Math.max(17,11/sc),SPAN=140;
- svg.style.setProperty('--fs',f1(fs));CR=sc<.5?140:128;
+ const svg=$('rad'),w=svg.clientWidth||700,sc=w/(2*V),ph=matchMedia('(max-width:520px)').matches,fs=Math.max(17,(ph?12.5:11)/sc),SPAN=140;
+ R1=ph?300:245;svg.style.setProperty('--fs',f1(fs));CR=ph?178:sc<.5?140:128;
  const n=node(F),cs=vis(F),ef=vef(F),top=cs.length&&cs[0].raw>0?cs[0].k:null;
  const top2=top&&acc(top)===2?(c=>c.length&&c[0].raw>0&&c[0].k!==HID?c[0].k:null)(vis(top)):null;
  const cap=Math.max(4,Math.min(9,Math.floor(SPAN*Math.PI/180*R1/Math.max(58,44/sc))+1));
  const rad=d=>d*Math.PI/180,pt=(r,d)=>[r*Math.cos(rad(d)),r*Math.sin(rad(d))];
  const rot=(x,y,d)=>{const c=Math.cos(rad(d)),s=Math.sin(rad(d));return[x*c-y*s,x*s+y*c]};
- const wrap=(s,m)=>{if(s.length<=m)return[s];let i=s.lastIndexOf(' ',m);if(i<1)i=s.indexOf(' ');if(i<1)return[s];const b=s.slice(i).trim();return[s.slice(0,i),b.length>m+3?b.slice(0,m+2)+'…':b]};
- const w1=Math.max(9,Math.floor((R2-R1-40)/(.5*fs))),w2=Math.max(8,Math.floor((V-5-R2-20)/(.47*fs)));
+ const cut=(s,m)=>s.length>m?s.slice(0,m-1).trim()+'…':s;
+ const wrap=(s,m)=>{if(s.length<=m)return[s];
+  // phone: split where the longer line is shortest, then trim to the edge (the full name is in the panel)
+  if(ph){const w=s.split(' ');let b=[s];for(let i=1;i<w.length;i++){const t=[w.slice(0,i).join(' '),w.slice(i).join(' ')];if(Math.max(t[0].length,t[1].length)<Math.max(...b.map(x=>x.length)))b=t}return b.map(x=>cut(x,m))}
+  let i=s.lastIndexOf(' ',m);if(i<1)i=s.indexOf(' ');if(i<1)return[s];const b=s.slice(i).trim();return[s.slice(0,i),b.length>m+3?b.slice(0,m+2)+'…':b]};
+ const w1=Math.max(9,Math.floor((ph?V-R1-27:R2-R1-40)/((ph?.55:.5)*fs))),w2=Math.max(8,Math.floor((V-5-R2-20)/(.47*fs)));
  // sporadic placement: uneven gaps (never below minS) and a shifted group, seeded by focus+key so a view is stable
  const hs=t=>{let h=2166136261;for(const ch of t)h=Math.imul(h^ch.charCodeAt(0),16777619);return(h>>>0)/4294967296};
  const place=(ks,c0,sgn,span,maxS,minS)=>{const c=ks.length;if(c<2)return ks.map(k=>c0+sgn*(hs(F+k)-.5)*Math.min(span,50));
@@ -860,7 +868,7 @@ function drawRadial(fresh){
  const hI=Math.max(58,44/sc),YM=R1*Math.sin(rad(SPAN/2)),minI=hI/R1*180/Math.PI,
   // half side: sporadic gaps on the vertical axis so horizontal labels never stack on each other
   // a whole-circle side is split into two halves, each spaced on the vertical axis
-  side=(ks,c0,sp)=>sp>200?(h=>side(ks.slice(0,h),c0,SPAN).concat(side(ks.slice(h),c0?0:180,SPAN)))(Math.ceil(ks.length/2)):place(ks,0,1,2*YM,120,hI).map(y=>{const a=Math.asin(Math.max(-1,Math.min(1,y/R1)))*180/Math.PI;return c0?180-a:a}),minO=Math.max(40,30/sc)/R2*180/Math.PI;
+  side=(ks,c0,sp)=>sp>200?(h=>side(ks.slice(0,h),c0,SPAN).concat(side(ks.slice(h),c0?0:180,SPAN)))(Math.ceil(ks.length/2)):place(ks,0,1,2*YM,Math.max(120,hI),hI).map(y=>{const a=Math.asin(Math.max(-1,Math.min(1,y/R1)))*180/Math.PI;return c0?180-a:a}),minO=Math.max(40,30/sc)/R2*180/Math.PI;
  // a side with nothing on the other half may use the whole circle
  const spL=ef.length?SPAN:320,spR=cs.length?SPAN:320,capOf=sp=>sp>200?Math.max(4,Math.min(11,Math.floor(sp*Math.PI/180*R1/Math.max(58,44/sc))+1)):Math.max(3,Math.floor(2*R1*Math.sin(sp*Math.PI/360)/Math.max(58,44/sc))+1);
  POS={};OP={};let lk='',nd='',ex='',bi=0;
@@ -886,46 +894,52 @@ function drawRadial(fresh){
   return[x,y];
  };
  // second hop: next(k) of each inner node, nearest parent first; links to every inner node it relates to
- const hop=(inn,next,c0,excl,sp)=>{
+ const hop=(inn,next,c0,excl,sp)=>{if(ph)return; // phone: one ring, the next step opens on tap
   const out=[];inn.forEach(k=>next(k).slice(0,2).forEach(o=>{if(!excl.has(o)&&!(o in OP)){OP[o]=k;out.push(o)}}));
   const L=out.slice(0,10);
   const A=place(L,c0,c0?-1:1,sp>200?330:150,24,minO);
   L.forEach((o,i)=>{const p=outer(o,A[i],o===top2);
    inn.filter(k=>next(k).includes(o)).forEach(k=>{const a=o===top2&&k===top;curve(p,POS[k],a?' top':' o',a?3:1,a?GV[statN(node(o))]:'var(--link)')})});
  };
- const xco=k=>{const c=coOf(node(k));return c!==coOf(n)&&c!=='grp'?' · '+CN(c).short:''};
+ const xco=k=>{const c=coOf(node(k));return c!==coOf(n)&&c!=='grp'?' · '+(ph?CN(c).short.replace('Sagara ',''):CN(c).short):''};
  const pull=d=>{const a=Math.cos(rad(d))<0?180:0;return a+(((d-a)%360+540)%360-180)*.4};
  const toCore=(k,e,cls,sw,col)=>curve(POS[k],pt(CR+4,e),cls,sw,col);
  const nxtC=k=>acc(k)<2?[]:vis(k).map(c=>c.k).filter(x=>x!==HID),nxtE=k=>acc(k)<2?[]:vef(k);
  if(n.t==='c'||n.t==='g'){
   const ix=k=>{const t=node(k);return t.t==='d'?t.d.i:t.c.i},stp=360/Math.max(1,cs.length);
   const ds=cs.slice().sort((a,b)=>ix(a.k)-ix(b.k));
-  const DA=k=>-90+ix(k)*stp+(hs(F+k)-.5)*16;
+  // phone: right half top to bottom, then left half bottom to top, evenly spaced so labels never stack
+  const hf=Math.ceil(ds.length/2),PA={};if(ph)[ds.slice(0,hf),ds.slice(hf).reverse()].forEach((g,h)=>g.forEach((c,i)=>{const y=g.length<2?0:-YM+2*YM*i/(g.length-1),a=Math.asin(y/R1)*180/Math.PI;PA[c.k]=h?180-a:a}));
+  const DA=k=>ph?PA[k]:-90+ix(k)*stp+(hs(F+k)-.5)*16;
   ds.forEach(c=>{const t=node(c.k),deg=DA(c.k),isT=c.k===top;let sub;
-   if(t.t==='d'){const ms=M.filter(m=>m.dom===t.d.id);sub=acc(c.k)<2?`Locked · ${share(c)}`:`${onCount(ms,P)}/${ms.length} on track · ${share(c)}`}
-   else{const p=dparts(node('m-'+t.c.eb));sub=`EBITDA ${p?p.txt:'—'} · ${nf(c.pct,0)}%`}
+   if(t.t==='d'){const ms=M.filter(m=>m.dom===t.d.id);sub=acc(c.k)<2?`Locked · ${share(c)}`:`${onCount(ms,P)}/${ms.length}${ph?'':' on track'} · ${share(c)}`}
+   else{const p=dparts(node('m-'+t.c.eb));sub=`${ph?'':'EBITDA '}${p?p.txt:'—'} · ${nf(c.pct,0)}%`}
    inner(c.k,deg,sub,'',isT);toCore(c.k,deg,isT?' top':'',isT?3.5:f1(1.2+c.pct*.012),GV[statN(node(c.k))])});
-  ds.forEach(c=>{const deg=DA(c.k);nxtC(c.k).slice(0,2).forEach((o,j)=>{OP[o]=c.k;const p=outer(o,deg+(j?1:-1)*(5+hs(F+o)*10),o===top2),a=o===top2;
+  if(!ph)ds.forEach(c=>{const deg=DA(c.k);nxtC(c.k).slice(0,2).forEach((o,j)=>{OP[o]=c.k;const p=outer(o,deg+(j?1:-1)*(5+hs(F+o)*10),o===top2),a=o===top2;
    curve(p,POS[c.k],a?' top':' o',a?3:1,a?GV[statN(node(o))]:'var(--link)')})});
   ex+=`<text class="hlab" x="${10-V}" y="${28-V}">${n.t==='g'?'Subsidiaries · share of the EBITDA gap':'Made up of'}</text>`;
  }else{
   const cL=capOf(spL),cR=capOf(spR),L=cs.slice(0,cL),R=ef.slice(0,cR),excl=new Set([F,...L.map(c=>c.k),...R]);
   const AL=side(L.map(c=>c.k),180,spL),AR=side(R,0,spR);
   L.forEach((it,i,a)=>{const deg=AL[i],isT=it.k===top;
-   inner(it.k,deg,`${acc(it.k)<2&&it.k!==HID?'Locked · ':''}${it.band?share(it):nf(it.pct,0)+'% of gap'}${isT?' · biggest':''}${xco(it.k)}`,'',isT);
+   inner(it.k,deg,`${acc(it.k)<2&&it.k!==HID?'Locked · ':''}${it.band?share(it):nf(it.pct,0)+(ph&&xco(it.k)?'%':'% of gap')}${isT&&!ph?' · biggest':''}${xco(it.k)}`,'',isT);
    toCore(it.k,pull(deg),isT?' top':'',isT?3.5:f1(1.2+it.pct*.012),GV[statN(node(it.k))])});
   R.forEach((k,i,a)=>{const deg=AR[i],p=dparts(node(k));
-   inner(k,deg,(p?p.txt+(xco(k)||' vs '+cname()):valTxt(node(k))+xco(k)),p?p.cl:'',false);toCore(k,pull(deg),' ef',1.2,'var(--link)')});
+   inner(k,deg,(p?p.txt+(xco(k)||(ph?'':' vs '+cname())):valTxt(node(k))+xco(k)),p?p.cl:'',false);toCore(k,pull(deg),' ef',1.2,'var(--link)')});
   hop(L.map(c=>c.k),nxtC,180,excl,spL);
   hop(R,nxtE,0,excl,spR);
   ex+=`<text class="hlab" x="${10-V}" y="${28-V}">Caused by${cs.length?'':': nothing upstream'}</text><text class="hlab" x="${V-10}" y="${28-V}" text-anchor="end">Affects${ef.length?'':': nothing downstream'}</text>`;
   if(cs.length>cL)ex+=`<text class="more" x="${10-V}" y="${V-12}">+${cs.length-cL} more causes in the panel</text>`;
   if(ef.length>cR)ex+=`<text class="more" x="${V-10}" y="${V-12}" text-anchor="end">+${ef.length-cR} more in the panel</text>`;
  }
- svg.setAttribute('class','');
+ svg.setAttribute('class',ph?'ph':'');
  svg.innerHTML=`<defs><linearGradient id="glow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity="1"/><stop offset=".5" stop-color="var(--accent)" stop-opacity=".15"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".8"/></linearGradient></defs>`+
-  ex+`<g id="stg"><circle class="orb" r="${R2}"/><circle class="orb" r="${R1}"/>`+lk+
+  ex+`<g id="stg">${ph?'':`<circle class="orb" r="${R2}"/>`}<circle class="orb" r="${R1}"/>`+lk+
   `<circle class="core" r="${CR}" stroke="url(#glow)" stroke-width="7"/>`+nd+'</g>';
+ // phone: whatever still passes the edge loses its company tag first, then letters
+ if(ph)svg.querySelectorAll('.nm tspan,.sub').forEach(e=>{const over=()=>{const x=+e.getAttribute('x'),w=e.getComputedTextLength();return Math.abs(x)+w>V-2};
+  if(over()&&e.textContent.includes(' · '))e.textContent=e.textContent.split(' · ')[0];
+  while(over()&&e.textContent.length>4)e.textContent=e.textContent.replace(/…$/,'').slice(0,-1).trim()+'…'});
  // morph in: ring turns +10° to 0° while growing 0.92 to 1, links draw in once it settles
  if(fresh&&!RM()){const g=$('stg');svg.classList.add('pre');const t=e=>{g.setAttribute('transform',`rotate(${f1(10*(1-e))}) scale(${(.92+.08*e).toFixed(3)})`);g.style.opacity=e};t(0);
   tween(520,t,()=>svg.classList.remove('pre'))}
@@ -936,7 +950,7 @@ function drawCenter(){
  let h=isRoot(n)?'<i>Root cause</i>':'';
  h+=`<b>${n.name}</b>`;
  if(cnt(n))h+=`<strong class="g-${st}">${s.f(s.a(P))}</strong><span>metrics on track</span>`;
- else if(s)h+=`<strong class="g-${st}${s.f(s.a(P)).length>7?' lg':''}">${tri}${s.f(s.a(P))}</strong><span>${n.t==='e'||n.t==='g'?n.m.s+' · ':''}${p?`<em class="${p.cl}">${p.cl==='bad'?'▼ ':p.cl==='ok'?'▲ ':''}${p.txt}</em> vs ${cname()}`:''}</span>`;
+ else if(s)h+=`<strong class="g-${st}${s.f(s.a(P)).length>7?' lg':''}">${tri}${s.f(s.a(P))}</strong><span>${n.t==='e'||n.t==='g'?n.m.s+' · ':''}${p?`<em class="${p.cl}">${p.cl==='bad'?'▼ ':p.cl==='ok'?'▲ ':''}${p.txt}</em> vs ${cname()}`:st==='nd'?'No '+cname()+' data':''}</span>`;
  else h+=`<span>${n.t==='p'?n.role:n.i.pg+'% done'}</span>`;
  c.innerHTML=h;c.style.opacity='';
 }
@@ -1173,15 +1187,15 @@ const o2=o=>o.f(o.now)+' → '+o.f(o.plan);
 // summary: one written brief, one bar chart, top causes, next actions
 function brief(n){
  const s=sr(n),st=statN(n),cs=vis(n.k).filter(c=>c.raw>0),T=[];
- if(n.t==='i'){const ms=n.i.ms.map(i=>MI[i]),off=ms.filter(m=>stat(m)!=='on').length;T.push(`<em>${n.name}</em> is ${n.i.pg}% done and <em>${n.i.st.toLowerCase()}</em>, due ${n.i.due}. ${btn(n.owner,P_(n.owner).n)} owns it.`,`It targets ${ms.length} metric${ms.length>1?'s':''}; ${off} ${off===1?'is':'are'} not on track in ${ml(P)}.`)}
- else if(n.t==='p'){const ms=M.filter(m=>m.owner===n.k),off=ms.filter(m=>stat(m)!=='on').length,is=iniOf(n).length;T.push(`<em>${n.name}</em>, ${n.role}, owns ${ms.length} metric${ms.length===1?'':'s'} and ${is} initiative${is===1?'':'s'}.`,ms.length?`${off} of those metrics ${off===1?'is':'are'} not on track in ${ml(P)}.`:'')}
+ if(n.t==='i'){const ms=n.i.ms.map(i=>MI[i]),off=ms.filter(isOff).length;T.push(`<em>${n.name}</em> is ${n.i.pg}% done and <em>${n.i.st.toLowerCase()}</em>, due ${n.i.due}. ${btn(n.owner,P_(n.owner).n)} owns it.`,`It targets ${ms.length} metric${ms.length>1?'s':''}; ${off} ${off===1?'is':'are'} not on track in ${ml(P)}.`)}
+ else if(n.t==='p'){const ms=M.filter(m=>m.owner===n.k),off=ms.filter(isOff).length,is=iniOf(n).length;T.push(`<em>${n.name}</em>, ${n.role}, owns ${ms.length} metric${ms.length===1?'':'s'} and ${is} initiative${is===1?'':'s'}.`,ms.length?`${off} of those metrics ${off===1?'is':'are'} not on track in ${ml(P)}.`:'')}
  else if(cnt(n)){const a=s.a(P),b=s.a(P-3),d=a-b;T.push(`<em>${n.name}</em> has ${a} of ${s.ms.length} metrics on track in ${ml(P)}. That is ${d?Math.abs(d)+(d>0?' more':' fewer')+' than':'the same as'} three months earlier.`)}
  else{const p=dparts(n),a=s.a(P),b=s.a(P-3),d=s.dir*(a-b),off=[];for(let t=P-11;t<=P;t++){const c=s.c(t);if(c!=null)off.push(isBad(s.m,s.a(t),c))}
   T.push(`<em>${n.t==='m'?n.name:s.m.n+' at '+n.name}</em> is ${s.f(a)} in ${ml(P)}, ${p?`${p.txt} against ${cname()} of ${s.f(s.c(P))}`:'with no comparison yet'}.`,
   `It was worse than ${cname()} in ${off.filter(Boolean).length} of the last ${off.length} months, and is ${Math.abs(d)/(Math.abs(b)||1)<.003?'flat':d>0?'better':'worse'} ${Math.abs(d)/(Math.abs(b)||1)<.003?'on':'than'} three months ago (${s.f(b)}).`)}
  const L=simulate(steps()),r=L[0],rk=L.deep||r&&r.k,e=L[L.length-1],why=[];
  if(cs.length&&n.t!=='p'&&n.t!=='i'){why.push(`The biggest cause is ${btn(cs[0].k,node(cs[0].k).name)}, with ${shareOf(cs[0])} of the gap.`);if(L.cut)why.push('Some causes are outside your access, so the trail is not followed further here.');else if(rk&&rk!==cs[0].k&&rk!==F)why.push(`Followed down, the trail ends at ${btn(rk,node(rk).name)}.`)}
- else if(isRoot(n)&&n.t!=='p'&&st&&st!=='on')why.push('Nothing upstream explains it, so this is where the problem starts.');
+ else if(isRoot(n)&&n.t!=='p'&&(st==='w'||st==='off'))why.push('Nothing upstream explains it, so this is where the problem starts.');
  if(L.length>1&&e.gap&&e.cl>=.0005)why.push(`The current plan moves ${e.k===F?'<em>'+e.n.name+'</em>':btn(e.k,e.n.name)} from ${o2(e).replace(' → ',' to ')}, closing ${nf(e.cl*100,1)}% of the gap. <button class="lnk" data-tab="s">Change the plan</button>`);
  return `<p class="brief">${T.join(' ')}</p>${why.length?`<p class="brief">${why.join(' ')}</p>`:''}`;
 }
