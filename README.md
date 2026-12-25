@@ -20,6 +20,12 @@ Three tabs sit beside the map:
 
 Open `demo/index.html` in a browser (`index.html` is the introduction). It is a single self-contained file (vanilla JS, SVG, embedded Libre Franklin).
 
+## Zoom
+
+The first view shows two rings. Scroll, pinch or use the buttons to zoom out to as many as seven, and drag to look around. From the third ring on, each item shows up to three causes that add to the gap, or two effects; the panel lists them all. A shared cause is drawn once, with several lines to it.
+
+Check: `node check-zoom.mjs` (needs Playwright and Chrome) zooms, drags, pinches and opens every view.
+
 ## Links to try
 
 | Hash | View |

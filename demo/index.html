@@ -118,7 +118,11 @@ h2{font-size:16px;font-weight:700;margin:0 0 10px;color:var(--strong)}
 .empty{color:var(--muted);margin:0}
 /* radial */
 .rn text{paint-order:stroke;stroke:var(--canvas);stroke-width:2px;stroke-linejoin:round}
-.rn{cursor:pointer;transition:transform .4s cubic-bezier(.4,0,.2,1),opacity .3s}
+.rn{cursor:pointer;transition:opacity .3s}
+.map{position:relative}.wrap{overflow:hidden;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:pan-y}.wrap.zoomed{touch-action:none}.wrap.drag,.wrap.drag .rn{cursor:grabbing}
+.dp .rn text{stroke:none}.dp .n2{fill-opacity:1}.rn.q .nm,.rn.q .nm2,.rn.q .sub{visibility:hidden}.rn.q .hit{pointer-events:none}
+.lk{stroke-width:calc(var(--w)*var(--ls,1))}.lk.sh{stroke-dasharray:none;opacity:.35}
+.zm{position:absolute;left:25px;bottom:64px;display:flex;flex-direction:column;gap:5px}.zm button{min-height:36px;min-width:36px;padding:0;font-size:18px;line-height:1;border:1px solid var(--line2);border-radius:10px;background:var(--canvas);color:var(--text);font-weight:700;cursor:pointer}.zm button:hover{border-color:var(--accent);color:var(--accent)}.zm button:disabled{opacity:.45;cursor:default}
 .rn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .rn .hit{fill:transparent}
 .rn .nm{fill:var(--strong);font-size:calc(var(--fs)*1px);font-weight:600}
@@ -204,7 +208,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:15px;flex:none}
 .duo .bar{grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}.duo .bar i{grid-column:1/-1;order:3}
 .sb{fill:var(--grey)}.sb.now{fill:var(--accent)}.tk{stroke:var(--strong);stroke-width:2}
-@media(max-width:900px){.tabs{margin:5px 15px 0}.side{display:block}}
+@media(max-width:900px){.tabs{margin:5px 15px 0}.side{display:block}.zm{position:static;flex-direction:row;justify-content:center;margin:5px 0 10px}.zm button{min-height:44px;min-width:60px}}
 /* Libre Franklin (SIL OFL 1.1), Latin subset */
 @font-face {
   font-family: 'Libre Franklin';
@@ -245,7 +249,8 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
  <section class="map" aria-label="Root-cause map">
   <nav class="trail" id="trail" aria-label="Focus trail"></nav>
   <div class="wrap"><div class="sq"><svg id="rad" viewBox="-580 -580 1160 1160" role="img" aria-label="Focus with its causes on the left and effects on the right"></svg><div class="ctr" id="ctr"></div></div></div>
-  <div class="legend"><span><i class="dot d-on"></i>On track</span><span><i class="dot d-w"></i>Watch</span><span><i class="dot d-off"></i>Off track</span><span><i class="dot d-nd"></i>No data</span><span><b>Thick line, ringed dot</b> = biggest cause, click it next</span><span class="wide">Inner ring = direct, outer ring = one step further</span><span class="wide">Esc = back</span></div>
+  <div class="zm" role="group" aria-label="Zoom"><button type="button" id="zi" title="Zoom in" aria-label="Zoom in">+</button><button type="button" id="zo" title="Zoom out" aria-label="Zoom out">−</button><button type="button" id="zr" title="Back to the first view" aria-label="Back to the first view">⟲</button></div>
+  <div class="legend"><span><i class="dot d-on"></i>On track</span><span><i class="dot d-w"></i>Watch</span><span><i class="dot d-off"></i>Off track</span><span><i class="dot d-nd"></i>No data</span><span><b>Thick line, ringed dot</b> = biggest cause, click it next</span><span class="wide">Each ring outwards = one step further</span><span class="wide">Esc = back</span></div>
  </section>
  <div class="side">
   <div class="tabs" role="tablist" aria-label="Panel view"><button type="button" role="tab" id="tab-m" data-tab="m" aria-controls="panel" aria-selected="true">Metric</button><button type="button" role="tab" id="tab-s" data-tab="s" aria-controls="panel" aria-selected="false" tabindex="-1">Strategy</button><button type="button" role="tab" id="tab-y" data-tab="y" aria-controls="panel" aria-selected="false" tabindex="-1">Summary</button></div>
@@ -879,7 +884,7 @@ function drawRadial(fresh){
  POS={};OP={};let lk='',nd='',ex='',bi=0;
  // gentle S-curve: controls on the chord at 1/3 and 2/3, nudged sideways in opposite directions (never straight)
  const curve=(a,b,cls,sw,col,at='')=>{const dx=b[0]-a[0],dy=b[1]-a[1],k=(bi++%2?1:-1)*.09,p=[a[0]+dx/3-dy*k,a[1]+dy/3+dx*k],q=[a[0]+dx*2/3+dy*k,a[1]+dy*2/3-dx*k];
-  lk+=`<path${at} pathLength="1" class="lk${cls}" stroke="${col}" stroke-width="${sw}" d="M${f1(a[0])} ${f1(a[1])}C${f1(p[0])} ${f1(p[1])} ${f1(q[0])} ${f1(q[1])} ${f1(b[0])} ${f1(b[1])}"/>`};
+  lk+=`<path${at} pathLength="1" class="lk${cls}" stroke="${col}" style="--w:${sw}" d="M${f1(a[0])} ${f1(a[1])}C${f1(p[0])} ${f1(p[1])} ${f1(q[0])} ${f1(q[1])} ${f1(b[0])} ${f1(b[1])}"/>`};
  const ring=(x,y,r)=>`<circle class="ring" cx="${f1(x)}" cy="${f1(y)}" r="${r}"/>`;
  const inner=(k,deg,sub,scl,isTop)=>{
   const t=node(k),st=statN(t),[x,y]=pt(R1,deg);POS[k]=[x,y];
@@ -890,12 +895,12 @@ function drawRadial(fresh){
 <text class="nm" text-anchor="${anc}">${ls.map((s,i)=>`<tspan x="${f1(tx)}" y="${f1(y0+i*lh)}">${s}</tspan>`).join('')}</text>${sub?`<text class="sub ${scl}" x="${f1(tx)}" y="${f1(y0+ls.length*lh)}" text-anchor="${anc}">${sub}</text>`:''}</g>`;
   return[x,y];
  };
- const outer=(k,deg,isTop)=>{
+ const outer=(k,deg,isTop,R2=400,d=2)=>{
   const t=node(k),[x,y]=pt(R2,deg);POS[k]=[x,y];
   const L=Math.cos(rad(deg))<-1e-6,tx=(L?-1:1)*(R2+16),anc=L?'end':'start',ls=wrap(t.short,w2),f=fs*.82,lh=f*1.05,lw=Math.max(...ls.map(s=>s.length*.5*f)),hh=Math.max(44,ls.length*lh+8),via=node(OP[k]).short;
-  nd+=`<g class="rn o${isTop?' top':''}" data-go="${k}" tabindex="0" role="button" aria-label="${t.name}, via ${via}"><title>${t.name} · via ${via}</title>
+  nd+=`<g class="rn o${isTop?' top':''}" data-go="${k}" data-d="${d}" tabindex="${d>2?-1:0}" role="button" aria-label="${t.name}, via ${via}"><title>${t.name} · via ${via}</title>
 <g transform="rotate(${f1(L?deg+180:deg)})"><rect class="hit" x="${f1(L?-R2-24-lw:R2-18)}" y="${f1(-hh/2)}" width="${f1(lw+42)}" height="${f1(hh)}"/>
-<text class="nm2" text-anchor="${anc}">${ls.map((s,i)=>`<tspan x="${f1(tx)}" y="${f1((i-(ls.length-1)/2)*lh+f*.34)}">${s}</tspan>`).join('')}</text></g>${isTop?ring(x,y,15):''}<circle class="n2" cx="${f1(x)}" cy="${f1(y)}" r="7"/></g>`;
+<text class="nm2" text-anchor="${anc}">${ls.map((s,i)=>`<tspan x="${f1(tx)}" y="${f1((i-(ls.length-1)/2)*lh+f*.34)}">${s}</tspan>`).join('')}</text></g>${isTop?ring(x,y,15):''}<circle class="n2" cx="${f1(x)}" cy="${f1(y)}" r="7" style="stroke:${GV[statN(t)]};stroke-width:2.5"/></g>`;
   return[x,y];
  };
  // second hop: next(k) of each inner node, nearest parent first; links to every inner node it relates to
@@ -938,19 +943,75 @@ function drawRadial(fresh){
   if(cs.length>cL)ex+=`<text class="more" x="${10-V}" y="${V-12}">+${cs.length-cL} more causes in the panel</text>`;
   if(ef.length>cR)ex+=`<text class="more" x="${V-10}" y="${V-12}" text-anchor="end">+${ef.length-cR} more in the panel</text>`;
  }
+ // deeper layers: every further cause (or effect) once, on its own ring, near the step it belongs to
+ const lk0=lk,nd0=nd,DL=[];{const eff=new Set(n.t==='c'||n.t==='g'?[]:ef),isE=k=>eff.has(k)||eff.has(OP[k]),ang=k=>Math.atan2(POS[k][1],POS[k][0])*180/Math.PI;
+  const E={},done=new Set([F,HID,...Object.keys(POS)]);let cur=Object.keys(POS).filter(k=>k!==HID&&acc(k)===2);cur.forEach(k=>E[k]=isE(k));let r=R2+15;
+  const both=n.t==='c'||n.t==='g'||!ef.length||!cs.length;
+  for(let d=3;d<=7&&cur.length;d++){
+   const nx=new Map,back=[];cur.forEach(k=>(E[k]?nxtE(k).slice(0,2):vis(k).filter(c=>c.raw>0&&c.k!==HID).slice(0,3).map(c=>c.k)).forEach(o=>{if(nx.has(o))nx.get(o).push(k);else if(!done.has(o))nx.set(o,[k]);else if(d>3&&POS[o]&&OP[k]!==o&&o!==F)back.push([o,k])}));
+   if(!nx.size)break;const L=[...nx].map(([k,ps])=>({k,ps,e:E[ps[0]],a:ang(ps[0])}));
+   const need=e=>L.filter(x=>both||x.e===e).length*46/((both?340:165)*Math.PI/180);r=Math.max(r+(d>3?205:235),need(true),need(false));const gap=46/r*180/Math.PI;
+   // each side: keep to the wanted angle, push neighbours apart just enough
+   const lay=(g,mid,span)=>{g.forEach(x=>x.t=((x.a-mid)%360+540)%360-180);g.sort((a,b)=>a.t-b.t);let B=[];for(const x of g){B.push({x:[x],c:x.t,w:gap});for(;;){const b=B.at(-1),a=B.at(-2);if(!a||a.c+a.w/2<=b.c-b.w/2)break;a.c=(a.c*a.x.length+b.c*b.x.length)/(a.x.length+b.x.length);a.x.push(...b.x);a.w+=b.w;B.pop()}}
+    let lo=-span/2;for(const b of B){b.c=Math.max(b.c,lo+b.w/2);lo=b.c+b.w/2}let hi=span/2;for(const b of B.slice().reverse()){b.c=Math.min(b.c,hi-b.w/2);hi=b.c-b.w/2}
+    for(const b of B)b.x.forEach((x,i)=>x.d=mid+b.c-b.w/2+gap*(i+.5))};
+   if(both)lay(L,cs.length?180:0,346);else{lay(L.filter(x=>!x.e),180,170);lay(L.filter(x=>x.e),0,170)}
+   lk='';nd='';for(const x of L){OP[x.k]=x.ps[0];E[x.k]=x.e;done.add(x.k);const p=outer(x.k,x.d,false,r,d);x.ps.forEach((q,i)=>curve(x.e?POS[q]:p,x.e?p:POS[q],i?' o sh':' o',1,'var(--link)',` data-k="${x.k}" data-p="${q}"${x.e?' data-e':''}`))}
+   back.forEach(([o,k])=>curve(POS[o],POS[k],' o sh',1,'var(--link)'));
+   DL.push({d,r,lk,nd,n:L.length});cur=L.map(x=>x.k).filter(k=>acc(k)===2)}
+  lk=lk0;nd=nd0;FAR=r+185}
  clearTimeout(pulT);svg.setAttribute('class',ph?'ph':'');
  svg.innerHTML=`<defs><linearGradient id="glow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity="1"/><stop offset=".5" stop-color="var(--accent)" stop-opacity=".15"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".8"/></linearGradient></defs>`+
-  ex+`<g id="stg">${ph?'':`<circle class="orb" r="${R2}"/>`}<circle class="orb" r="${R1}"/>`+lk+
-  `<circle class="core" r="${CR}" stroke="url(#glow)" stroke-width="7"/>`+nd+'</g>';
+  `<g id="exl">${ex}</g><g id="cam"><g id="stg">`+DL.map(g=>`<g class="dp" data-dp="${g.d}"><circle class="orb" r="${f1(g.r)}"/>${g.lk}</g>`).join('')+`${ph?'':`<circle class="orb" r="${R2}"/>`}<circle class="orb" r="${R1}"/>`+lk+
+  `<circle class="core" r="${CR}" stroke="url(#glow)" stroke-width="7"/>`+nd+DL.map(g=>`<g class="dp" data-dp="${g.d}">${g.nd}</g>`).join('')+'</g></g>';
  // phone: whatever still passes the edge loses its company tag first, then letters
  if(ph)svg.querySelectorAll('.nm tspan,.sub').forEach(e=>{const over=()=>{const x=+e.getAttribute('x'),w=e.getComputedTextLength();return Math.abs(x)+w>V-2};
   if(over()&&e.textContent.includes(' · '))e.textContent=e.textContent.split(' · ')[0];
   while(over()&&e.textContent.length>4)e.textContent=e.textContent.replace(/…$/,'').slice(0,-1).trim()+'…'});
+ if(fresh)cam={x:0,y:0,k:1};ready();sWas=0;nameT=0;aim();
  // morph in: ring turns +10° to 0° while growing 0.92 to 1, links draw in once it settles
  if(fresh&&!RM()){const g=$('stg');svg.classList.add('pre');const t=e=>{g.setAttribute('transform',`rotate(${f1(10*(1-e))}) scale(${(.92+.08*e).toFixed(3)})`);g.style.opacity=e};t(0);
   tween(520,t,()=>svg.classList.remove('pre'));}
  if(top&&!RM()&&(fresh||!seen))pulT=setTimeout(()=>{seen=1;pulse(top2||top,top2?top:'')},1050)
 }
+// ---------- camera: one map, zoomed and dragged like any other map; the first view is always the two rings ----------
+let cam={x:0,y:0,k:1},FAR=580,NB=[],aimQ=0,camT=0;const KMAX=3,kMin=()=>Math.min(.8,V/FAR);
+const clp=(v,a,b)=>Math.max(a,Math.min(b,v)),unit=()=>($('rad').clientWidth||700)/(2*V);
+// name boxes as rows of small discs, so slanted names can be compared too
+function ready(){NB=[...$('rad').querySelectorAll('.rn')].map(g=>{const o=g.classList.contains('o'),[x,y]=POS[g.dataset.go],t=g.querySelector(o?'.nm2':'.nm'),b=t.getBBox(),sb=!o&&g.querySelector('.sub')?.getBBox(),a=o?Math.atan2(y,x):0,R=Math.hypot(x,y),L=o?0:b.x<x;
+ const x0=Math.min(b.x,sb?sb.x:1e9),x1=Math.max(b.x+b.width,sb?sb.x+sb.width:-1e9),y0=b.y,y1=sb?sb.y+sb.height:b.y+b.height,h=y1-y0,w=x1-x0,q=Math.max(1,Math.ceil(w/h)),D=[];
+ for(let i=0;i<=q;i++){if(o){const u=16+w*i/q;D.push([Math.cos(a)*u,Math.sin(a)*u])}else D.push([x0+w*i/q-x,(y0+y1)/2-y])}
+ return{g,x,y,D,h:h/2,d:o?+g.dataset.d:1,top:g.classList.contains('top')}}).sort((a,b)=>a.d-b.d||b.top-a.top)}
+let nameT=0,nameQ=0,sWas=0;
+function aim(){aimQ=0;const{x,y,k}=cam,sc=unit(),s0=k<1?Math.min(1/k,2)**.85:k**-.55,s=Math.abs(k-1)<.001?1:Math.abs(s0/sWas-1)<.05?sWas:s0,c=$('cam');if(!c)return;
+ c.setAttribute('transform',`translate(${f1(x)} ${f1(y)}) scale(${k.toFixed(4)})`);$('rad').style.setProperty('--ls',f1(Math.max(.3,s)*10)/10);
+ $('ctr').style.transform=`translate(-50%,-50%) translate(${f1(x*sc)}px,${f1(y*sc)}px) scale(${k.toFixed(4)})`;
+ $('exl').style.opacity=clp(1-Math.abs(Math.log(k))*6-Math.hypot(x,y)/60,0,1);
+ document.querySelectorAll('#rad .dp').forEach(g=>g.style.fillOpacity=g.style.strokeOpacity=clp([.6,.46,.34,.24,.16][g.dataset.dp-3]*Math.max(k,1/k)**(k<1?.75:1.4),0,1).toFixed(2));
+ const rest=k>.97&&k<1.03;
+ if(s!==sWas){sWas=s;for(const n of NB)n.g.setAttribute('transform',`translate(${f1(n.x*(1-s))} ${f1(n.y*(1-s))}) scale(${s.toFixed(3)})`)}
+ // names are re-chosen a few times a second while moving, and once more at the end
+ clearTimeout(nameQ);const now=performance.now();if(now-nameT>140)names();else nameQ=setTimeout(names,150);
+ const z=!rest||Math.hypot(x,y)>2;$('zr').disabled=!z;$('zi').disabled=k>=KMAX*.999;$('zo').disabled=k<=kMin()*1.001;document.querySelector('.wrap').classList.toggle('zoomed',z)}
+function names(){nameT=performance.now();const{k}=cam,sc=unit(),s=sWas,rest=k>.97&&k<1.03,pts=[];
+ for(const n of NB){const h=n.h*s,keep=rest&&n.d<3;let ok=keep||h*2*k*sc>6.5,P=[];
+  if(ok){P=n.D.map(p=>[n.x+p[0]*s,n.y+p[1]*s]);ok=keep||!P.some(p=>Math.hypot(p[0],p[1])<CR+h*.6||pts.some(q=>{const m=(h+q[2])*.92,a=p[0]-q[0],b=p[1]-q[1];return a*a+b*b<m*m}))}
+  if(ok===(n.ok??!ok)){}else{n.ok=ok;n.g.classList.toggle('q',!ok)}if(ok)P.forEach(p=>pts.push([p[0],p[1],h]))}}
+const later=()=>{if(!aimQ)aimQ=requestAnimationFrame(aim)};
+function hold(){cam.k=clp(cam.k,kMin(),KMAX);const m=FAR*cam.k;cam.x=clp(cam.x,-m,m);cam.y=clp(cam.y,-m,m)}
+function zoomAt(f,u=0,v=0){camT++;const k=clp(cam.k*f,kMin(),KMAX),q=k/cam.k;cam={k,x:u-(u-cam.x)*q,y:v-(v-cam.y)*q};hold();later()}
+function glide(to,ms=380){const a={...cam},id=++camT;if(RM()){cam=to;hold();later();return}tween(ms,e=>{if(id!==camT)return;cam={k:Math.exp(Math.log(a.k)+(Math.log(to.k)-Math.log(a.k))*e),x:a.x+(to.x-a.x)*e,y:a.y+(to.y-a.y)*e};hold();aim()})}
+const step=f=>{const k=clp(cam.k*f,kMin(),KMAX),q=k/cam.k;glide({k,x:cam.x*q,y:cam.y*q},260)};
+$('zi').onclick=()=>step(1.6);$('zo').onclick=()=>step(1/1.6);$('zr').onclick=()=>glide({x:0,y:0,k:1});
+{const w=document.querySelector('.wrap'),P=new Map;let mv=0,pd=0;const uv=(x,y)=>{const r=$('rad').getBoundingClientRect(),s=unit();return[(x-r.left)/s-V,(y-r.top)/s-V]};
+ w.parentNode.addEventListener('wheel',e=>{if(busy||e.target.closest('.trail')||!e.ctrlKey&&matchMedia('(max-width:900px)').matches)return;e.preventDefault();zoomAt(Math.exp(-clp(e.deltaY*(e.deltaMode?16:1),-80,80)*(e.ctrlKey?.012:.0035)),...uv(e.clientX,e.clientY))},{passive:false});
+ w.addEventListener('pointerdown',e=>{if(e.button)return;P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size===1)mv=0;pd=0});
+ document.addEventListener('pointermove',e=>{const o=P.get(e.pointerId);if(!o||busy)return;const n=[e.clientX,e.clientY];P.set(e.pointerId,n);
+  if(P.size===1){mv+=Math.hypot(n[0]-o[0],n[1]-o[1]);if(mv>6){camT++;w.classList.add('drag');const s=unit();cam.x+=(n[0]-o[0])/s;cam.y+=(n[1]-o[1])/s;hold();later()}}
+  else{mv=99;const[a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)zoomAt(d/pd,...uv((a[0]+b[0])/2,(a[1]+b[1])/2));pd=d}});
+ for(const t of['pointerup','pointercancel'])document.addEventListener(t,e=>{P.delete(e.pointerId);pd=0;w.classList.remove('drag')});
+ w.addEventListener('click',e=>{if(mv>6&&e.detail){e.stopPropagation();mv=0}});
+ document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.target.closest('input,dialog,.panel'))return;if(e.key==='+'||e.key==='=')step(1.6);else if(e.key==='-')step(1/1.6);else if(e.key==='0')$('zr').click()})}
 function drawCenter(){
  const n=node(F),c=$('ctr'),s=sr(n),p=dparts(n),st=statN(n);
  const tri=p&&p.cl?`<em class="tri g-${st}">${p.cl==='bad'?'▼':'▲'}</em>`:'';
@@ -977,10 +1038,10 @@ function pulse(k,p){
  const svg=document.getElementById('rad');if(!svg||RM())return;
  const ls=[...svg.querySelectorAll('[data-k]')],at=(q,r)=>ls.find(e=>e.dataset.k===q&&(r==null||e.dataset.p===r)),dot=q=>[...svg.querySelectorAll('[data-go]')].find(e=>e.dataset.go===q)?.querySelector('.n1,.n2'),core=svg.querySelector('.core');
  svg.querySelectorAll('.pls').forEach(e=>e.remove());
- const a=at(k,p)||at(k);if(!a)return;const ch=[a,a.dataset.p&&at(a.dataset.p,'')].filter(Boolean),out='e' in a.dataset;if(out)ch.reverse();
+ const a=at(k,p)||at(k);if(!a)return;const ch=[];for(let l=a;l&&ch.length<8;l=l.dataset.p?at(l.dataset.p):null)ch.push(l);const out='e' in a.dataset;if(out)ch.reverse();
  const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','pls');core.before(g);
  ch.forEach((l,i)=>{const delay=i*430;
-  [.36,.22,.11,.04].forEach((n,j)=>{const c=l.cloneNode();['class','data-k','data-p','data-e'].forEach(x=>c.removeAttribute(x));c.setAttribute('pathLength','1');c.setAttribute('stroke-width',8-j*1.4);c.setAttribute('stroke-dasharray',n+' 2');c.setAttribute('stroke-opacity',j===3?1:.3+j*.22);if(j===3)c.setAttribute('stroke','var(--strong)');g.append(c);
+  [.36,.22,.11,.04].forEach((n,j)=>{const c=l.cloneNode();['class','data-k','data-p','data-e'].forEach(x=>c.removeAttribute(x));c.setAttribute('pathLength','1');c.setAttribute('stroke-width',(8-j*1.4)*Math.min(1,cam.k**-.5));c.setAttribute('stroke-dasharray',n+' 2');c.setAttribute('stroke-opacity',j===3?1:.3+j*.22);if(j===3)c.setAttribute('stroke','var(--strong)');g.append(c);
    c.animate([{strokeDashoffset:n+.08,opacity:0},{strokeDashoffset:n-.31,opacity:1,offset:.26},{strokeDashoffset:n-.94,opacity:1,offset:.72},{strokeDashoffset:n-1.42,opacity:0}],{delay,duration:760,easing:'cubic-bezier(.36,0,.26,1)',fill:'both'})});
   bump(out?dot(l.dataset.k):l.dataset.p?dot(l.dataset.p):core,delay+400)});
  setTimeout(()=>g.remove(),ch.length*430+500);
@@ -1009,12 +1070,12 @@ function fly(k,g){
  const p=POS[k];
  if(!p||RM()||acc(k)<2){go(k);return}
  if(busy)return;busy=true;
- const svg=$('rad'),st=$('stg');svg.classList.add('mv');g.classList.add('tgt');svg.appendChild(g);
- $('ctr').style.opacity=0;
+ const svg=$('rad'),st=$('stg');svg.classList.add('mv');g.classList.add('tgt');$('cam').appendChild(g);
+ const s0=cam.k<1?Math.min(1/cam.k,2)**.85:cam.k**-.55,c0={...cam};camT++;$('ctr').style.opacity=0;
  // quadratic arc: control point pushed sideways from the chord midpoint
  const c=[p[0]/2+p[1]*.35,p[1]/2-p[0]*.35];
  tween(380,e=>{const u=1-e,x=u*u*p[0]+2*u*e*c[0],y=u*u*p[1]+2*u*e*c[1];
-  g.setAttribute('transform',`translate(${f1(x-p[0])} ${f1(y-p[1])})`);
+  const s=s0+(1-s0)*e;cam={k:Math.exp(Math.log(c0.k)*u),x:c0.x*u,y:c0.y*u};$('cam').setAttribute('transform',`translate(${f1(cam.x)} ${f1(cam.y)}) scale(${cam.k.toFixed(4)})`);g.setAttribute('transform',`translate(${f1(x-p[0]*s)} ${f1(y-p[1]*s)}) scale(${s.toFixed(3)})`);
   st.setAttribute('transform',`scale(${(1-.08*e).toFixed(3)})`);st.style.opacity=1-e},()=>{busy=false;go(k)});
 }
 
@@ -1291,7 +1352,7 @@ function route(k){
  const i=trail.indexOf(k),cur=trail[trail.length-1];
  if(i>=0)trail=trail.slice(0,i+1);
  else if(causes(cur).some(c=>c.k===k)||effects(cur).includes(k))trail.push(k);
- else if(OP[k]&&(causes(cur).some(c=>c.k===OP[k])||effects(cur).includes(OP[k])))trail.push(OP[k],k);
+ else if((ch=>{for(let x=OP[k];x&&ch.length<9;x=OP[x])ch.unshift(x);if(ch.length<2||!(causes(cur).some(c=>c.k===ch[0])||effects(cur).includes(ch[0]))||ch.some(x=>trail.includes(x)||acc(x)<2))return false;trail.push(...ch);return true})([k]));
  else trail=pathTo(k);
  F=k;render();
 }
