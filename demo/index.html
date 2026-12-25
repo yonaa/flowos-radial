@@ -188,6 +188,8 @@ h2{font-size:16px;font-weight:700;margin:0 0 10px;color:var(--strong)}
 .past b{display:block;font-size:13px;color:var(--strong);white-space:nowrap}
 .tw{display:grid;grid-template-columns:1fr auto;font-size:12px;color:var(--muted)}
 .tw b{font-size:13px;color:var(--strong)}.tw span:nth-child(2){text-align:right}.tw input,.tw output{grid-column:1/-1}
+.tw .wk{grid-column:1/-1}.wk{position:relative;display:flex;align-items:center;gap:3px;height:36px;border-radius:10px}.wk i{flex:1;min-width:0;height:10px;border-radius:9px;background:var(--track);pointer-events:none}.wk i.on{background:var(--accent)}.wk i.bs{background:var(--grey)}.wk:has(:focus-visible){outline:2px solid var(--accent);outline-offset:3px}
+.wk>input[type=range]{position:absolute;inset:0;width:100%;height:100%!important;margin:0;opacity:0;cursor:grab;-webkit-appearance:none;appearance:none}.wk>input[type=range]:active{cursor:grabbing}.wk>input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:1px;height:34px;border:0;transform:none!important}.wk>input[type=range]::-moz-range-thumb{width:1px;height:34px;border:0}
 .tw output{color:var(--text)}.tw output b{color:var(--accent)}
 .fix{all:unset;box-sizing:border-box;display:block;width:100%;padding:10px 14px;font-size:12px;color:var(--muted);cursor:pointer}.fix b{color:var(--text)}.fix:hover{background:var(--nsoft)}.fix:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:36px;margin:0;padding:0;border:0;background:none;cursor:pointer}
@@ -199,7 +201,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .con::before{content:"";position:absolute;top:52px;width:26px;border-top:2px dotted var(--accent)}
 .con.r::before{left:-26px}.con.l::before{right:-26px}
 .pil{border:1px solid var(--accent);background:var(--canvas);border-radius:10px;padding:8px 12px 0;font-size:12px;color:var(--muted)}
-.pil b{color:var(--accent);font-size:15px}
+.pil .wk{clear:both;width:100%}.pil b{color:var(--accent);font-size:15px}
 .pil small{float:right;font-size:12px;line-height:22px}
 .dn{flex:1;min-height:34px;width:0;margin:0 auto 9px;border-left:2px dotted var(--accent);position:relative}
 .dn::after{content:"";position:absolute;left:-6px;bottom:-4px;width:8px;height:8px;border:solid var(--accent);border-width:0 2px 2px 0;transform:rotate(45deg)}
@@ -1059,9 +1061,22 @@ function roll(el){
  t.replaceWith(box);setTimeout(()=>{if(box.isConnected)box.replaceWith(now)},last+30);
 }
 document.addEventListener('pointerover',e=>{const g=e.target.closest?.('#rad .rn');if(!g||e.pointerType!=='mouse'||g.contains(e.relatedTarget)||document.querySelector('#rad.mv,#rad.pre'))return;clearTimeout(pulT);pulse(g.dataset.go)});
+/* slider: bars rise in a wave behind the moving point, the faster the higher. Idea: React Bits WakeSlider (reactbits.dev), David Haz, MIT + Commons Clause.
+   The real range input lies on top, so keyboard and screen readers work as before. */
+const WVS = new WeakMap();
+function wave(r) {
+  const B = r.parentNode.querySelectorAll('i'), n = B.length; let w = WVS.get(r); if (!w) WVS.set(r, w = { h: r.dataset.w ? B[0].parentNode.querySelectorAll('i.on').length : null, v: 0, s: 0, t: 0, on: 0 });
+  const step = now => { const to = (r.value - r.min) / (r.max - r.min) * n, dt = w.t && now ? Math.min(.04, (now - w.t) / 1000) / 8 : 0; w.t = now;
+    if (w.h == null || !r.isConnected || matchMedia('(prefers-reduced-motion:reduce)').matches) { w.h = to; w.v = w.s = 0; }
+    for (let k = 0; k < 8; k++) { w.v += (947 * (to - w.h) - 61.5 * w.v) * dt; w.h += w.v * dt; w.s += (w.v / n * 100 - w.s) * Math.min(1, 20 * dt); }
+    const q = Math.min(1, Math.abs(w.s) / 170), amp = q * q * (3 - 2 * q), dir = Math.sign(w.s) || 1, R = 1.5 + 4.5 * amp, H = r.parentNode.clientHeight || 36, b = +r.style.getPropertyValue('--b') / 100 * n || 0;
+    B.forEach((e, i) => { const d = i + .5 - w.h, x = d * dir < 0 ? R * 1.6 : R * .7, up = Math.abs(d) < x ? amp * Math.cos(Math.PI * d / 2 / x) ** 2 : 0; e.className = i < Math.round(b) ? 'bs' : i < Math.round(w.h) ? 'on' : ''; e.style.height = 10 + up * (H - 12) + 'px'; });
+    if (Math.abs(to - w.h) > .01 || Math.abs(w.s) > 1) { w.on = 1; requestAnimationFrame(step); } else { w.on = 0; w.t = 0; w.h = to; w.v = w.s = 0; } };
+  if (!w.on) step(0);
+}
 // after React Bits ElasticSlider: the plan sliders swell while held, stretch past either end and spring back. The input itself stays native
 let pull=null;const rub=(d,m)=>2*(1/(1+Math.exp(-d/m))-.5)*m;
-document.addEventListener('pointerdown',e=>{const t=e.target;if(t.matches?.('#panel input[type=range]')&&!RM())pull={t,r:t.getBoundingClientRect(),s:0}});
+document.addEventListener('pointerdown',e=>{const t=e.target;if(t.matches?.('#panel input[type=range]')&&!RM())pull={t:t.parentNode,r:t.getBoundingClientRect(),s:0}});
 document.addEventListener('pointermove',e=>{if(!pull)return;const{t,r}=pull,d=e.clientX>r.right?e.clientX-r.right:e.clientX<r.left?e.clientX-r.left:0;pull.s=Math.sign(d)*rub(Math.abs(d),11);t.style.transformOrigin=d<0?'right':'left';t.style.transform=d?`scale(${1+Math.abs(pull.s)/r.width},${1-.02*Math.abs(pull.s)})`:''});
 ['pointerup','pointercancel'].forEach(n=>document.addEventListener(n,()=>{if(!pull)return;const{t,r,s}=pull;pull=null;t.style.transform='';if(s){const k=x=>({transform:`scale(${1+x*Math.abs(s)/r.width},${1-.02*x*Math.abs(s)})`});t.animate([k(1),k(-.45),k(.2),k(-.08),k(0)],{duration:520,easing:'ease-out'})}}));
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
@@ -1267,19 +1282,19 @@ function vStrategy(){
   return `<article class="stp${o.k===F?' me':''}" style="grid-row:${i+1};grid-column:${s+1}">
   <header><i class="dot" data-dot="${i}"></i><span class="n">${o.n.name}<small>${i||L.deep?'':'Root cause · '}${ext?'Outside the group, offset it':o.n.t==='m'?CN(o.m.co).short:what(o)}</small></span><button class="lnk" data-go="${o.k}" data-tab="m" aria-label="Details of ${o.n.name}">Details ↗</button></header>
   <div class="past" title="Monthly average over each period, against ${cname()}">${[3,6,12].map(k=>past(o,k)).join('')}</div>
-  <div class="tw"><span>Now <b>${o.f(o.now)}</b></span><span>${o.tot?'All':goal} <b>${o.goal==null?'—':o.f(o.goal)}</b></span>${o.gap?`<input type="range" min="0" max="100" step="1" data-pl="${i}" aria-label="Share of the gap closed at ${o.n.name}">`:''}<output data-po="${i}"></output></div>
+  <div class="tw"><span>Now <b>${o.f(o.now)}</b></span><span>${o.tot?'All':goal} <b>${o.goal==null?'—':o.f(o.goal)}</b></span>${o.gap?`<div class="wk">${'<i></i>'.repeat(28)}<input type="range" min="0" max="100" step="1" data-pl="${i}" aria-label="Share of the gap closed at ${o.n.name}"></div>`:''}<output data-po="${i}"></output></div>
   ${ini?`<button class="fix" data-go="i-${ini.id}" data-tab="y"><b>${ini.n}</b><br>${ini.pg}% done · ${ini.st} · due ${ini.due}</button>`:''}</article>
-  ${nx?`<div class="con ${s?'l':'r'}" style="grid-row:${i+1};grid-column:${2-s}"><div class="pil"><small>model ${nf(nx.mod,0)}%</small>Passes on <b data-pv="${i+1}"></b><input type="range" min="0" max="100" step="1" data-ps="${i+1}" aria-label="Share of ${nx.n.name}'s gap explained by ${o.n.name}"></div><div class="dn"></div></div>`:''}`}).join('')}</div></div>`;
+  ${nx?`<div class="con ${s?'l':'r'}" style="grid-row:${i+1};grid-column:${2-s}"><div class="pil"><small>model ${nf(nx.mod,0)}%</small>Passes on <b data-pv="${i+1}"></b><div class="wk">${'<i></i>'.repeat(20)}<input type="range" min="0" max="100" step="1" data-ps="${i+1}" aria-label="Share of ${nx.n.name}'s gap explained by ${o.n.name}"></div></div><div class="dn"></div></div>`:''}`}).join('')}</div></div>`;
 }
 function paint(){
  if(tab!=='s'||!$('rTo'))return;
  const L=simulate(CH),e=L[L.length-1],q=(a,i)=>$('panel').querySelector(`[data-${a}="${i}"]`);
  L.forEach((o,i)=>{
   const r=q('pl',i),pc=Math.round(o.cl*100);
-  if(r){r.value=pc;r.style.setProperty('--v',pc);r.style.setProperty('--b',Math.round(o.below*100));r.setAttribute('aria-valuetext',`${pc}% closed, ${o.f(o.plan)}`)}
+  if(r){r.value=pc;r.style.setProperty('--v',pc);r.style.setProperty('--b',Math.round(o.below*100));r.setAttribute('aria-valuetext',`${pc}% closed, ${o.f(o.plan)}`);wave(r)}
   q('po',i).innerHTML=o.gap?`Plan <b>${o.f(o.plan)}</b> · ${pc}% of gap closed${o.own>=.005&&o.below>=.005?`, ${nf(o.below*100,0)}% by the step before`:i&&o.below>=.005?' by the step before':''}`:`Already at or better than ${cname()}`;
   q('dot',i).className='dot d-'+stp(o,o.plan);
-  if(i){const p=q('ps',i),v=Math.round(o.pass);p.value=v;p.style.setProperty('--v',v);q('pv',i).textContent=v+'%'}
+  if(i){const p=q('ps',i),v=Math.round(o.pass);p.value=v;p.style.setProperty('--v',v);wave(p);q('pv',i).textContent=v+'%'}
  });
  $('rTo').textContent=o2(e);$('rPc').textContent=`Closes ${nf(e.gap?e.cl*100:0,1)}% of the gap to ${e.tot?'all on track':cname()}`;
 }
