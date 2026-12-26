@@ -123,7 +123,7 @@ h2{font-size:16px;font-weight:700;margin:0 0 10px;color:var(--strong)}
 .rn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .rn .hit{fill:transparent}
 .rn .nm{fill:var(--strong);font-size:calc(var(--fs)*1px);font-weight:600}
-.rn .sub{fill:var(--muted);font-size:calc(var(--fs)*.8px)}
+.rn .sub{fill:var(--muted);font-size:calc(var(--fs)*.9px)}
 .rn .sub.bad{fill:var(--danger)}.rn .sub.ok{fill:var(--up)}
 .rn.top .nm{font-weight:800}.rn.top .sub{fill:var(--text);font-weight:600}
 .rn:hover .nm,.rn:focus-visible .nm,.rn:hover .nm2,.rn:focus-visible .nm2{fill:var(--accent)}
@@ -132,8 +132,8 @@ h2{font-size:16px;font-weight:700;margin:0 0 10px;color:var(--strong)}
 .rn .nm2{fill:var(--text);font-size:calc(var(--fs)*.82px)}.rn.top .nm2{fill:var(--strong);font-weight:700}
 .orb{fill:none;stroke:var(--orb);stroke-width:1.3}
 .core{fill:var(--canvas);transition:opacity .3s}
-.hlab{fill:var(--muted);font-size:calc(var(--fs)*.8px);font-weight:700}
-.more{fill:var(--muted);font-size:calc(var(--fs)*.72px)}
+.hlab{fill:var(--muted);font-size:calc(var(--fs)*.9px);font-weight:700}
+.more{fill:var(--muted);font-size:calc(var(--fs)*.9px)}
 .mv .rn:not(.tgt),.mv .lk,.mv .hlab,.mv .more,.mv .core{opacity:0}
 .mv .tgt .sub{opacity:0}
 .lk{fill:none;opacity:.85;stroke-dasharray:1;stroke-dashoffset:0;transition:stroke-dashoffset .45s cubic-bezier(.4,0,.2,1),opacity .3s}.lk.top{opacity:1}.lk.o{opacity:.75}
@@ -882,7 +882,7 @@ function pathTo(k){
 const R2=400,V=580;let R1=245;let CR=128,OP={};
 const GV={nd:'var(--muted)',on:'var(--up)',w:'var(--warn)',off:'var(--danger)','':'var(--link)'};
 function drawRadial(fresh){
- const svg=$('rad'),w=svg.clientWidth||700,sc=w/(2*V),ph=matchMedia('(max-width:520px)').matches,fs=Math.max(17,(ph?12.5:11)/sc),SPAN=140;
+ const svg=$('rad'),w=svg.clientWidth||700,sc=w/(2*V),ph=matchMedia('(max-width:520px)').matches,fs=Math.max(17,(ph?12.5:12)/sc),SPAN=140;
  R1=ph?300:245;svg.style.setProperty('--fs',f1(fs));CR=ph?178:sc<.5?140:128;
  const n=node(F),cs=vis(F),ef=vef(F),top=cs.length&&cs[0].raw>0?cs[0].k:null;
  const top2=top&&acc(top)===2?(c=>c.length&&c[0].raw>0&&c[0].k!==HID?c[0].k:null)(vis(top)):null;
